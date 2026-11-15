@@ -1,0 +1,286 @@
+import { describe, expect, it } from 'vitest';
+import { buildRouteView } from './index';
+import type { HistoryCell, Observation, RouteData, RouteView } from './index';
+
+const TODAY = '2026-11-15';
+
+function obs(o: Partial<Observation> & Pick<Observation, 'flightNumber' | 'scheduledDate'>): Observation {
+  return { source: 'aerodatabox', observedAt: '2026-11-15T04:00:00Z', ...o };
+}
+
+function cairo(observations: Observation[], firstSeen: Record<string, string> = {}): RouteData {
+  return {
+    id: 'CAI-RUH',
+    origin: 'CAI',
+    destination: 'RUH',
+    originTimeZone: 'Africa/Cairo',
+    firstSeen: { SV310: '2026-10-01', XY270: '2026-10-01', XY274: '2026-10-01', ...firstSeen },
+    observations,
+  };
+}
+
+function cell(view: RouteView, date: string, flightNumber: string): HistoryCell | undefined {
+  for (const week of view.history)
+    for (const row of week.rows)
+      if (row.date === date) return row.cells.find((c) => c.flightNumber === flightNumber);
+  return undefined;
+}
+
+describe('buildRouteView history', () => {
+  it('shows a confirmed operation day with its runway takeoff in origin local time', () => {
+    const view = buildRouteView(
+      cairo([obs({ flightNumber: 'SV310', scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true })]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-14', 'SV310')).toEqual({ flightNumber: 'SV310', status: 'confirmed', takeoffTime: '11:14' });
+  });
+
+  it('marks a flight that took off but has no confirmed landing as arrival-pending', () => {
+    const view = buildRouteView(
+      cairo([obs({ flightNumber: 'XY270', scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T11:57:00Z' })]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-14', 'XY270')).toEqual({ flightNumber: 'XY270', status: 'arrival-pending', takeoffTime: '13:57' });
+  });
+  it('marks a flight that landed with no runway takeoff time as arrived-no-takeoff-time', () => {
+    const view = buildRouteView(cairo([obs({ flightNumber: 'SV310', scheduledDate: '2026-11-13', arrived: true })]), TODAY);
+    expect(cell(view, '2026-11-13', 'SV310')).toEqual({ flightNumber: 'SV310', status: 'arrived-no-takeoff-time' });
+  });
+  it('marks a confirmed cancellation as cancelled', () => {
+    const view = buildRouteView(cairo([obs({ flightNumber: 'XY274', scheduledDate: '2026-11-12', cancelled: true })]), TODAY);
+    expect(cell(view, '2026-11-12', 'XY274')).toEqual({ flightNumber: 'XY274', status: 'cancelled' });
+  });
+  it('marks a diverted flight with a † footnote naming where it went and whether it reached the destination', () => {
+    const view = buildRouteView(
+      cairo([
+        obs({
+          flightNumber: 'SV310',
+          scheduledDate: '2026-11-09',
+          runwayTakeoffUtc: '2026-11-09T09:03:00Z',
+          diverted: true,
+          divertedTo: 'المدينة',
+          arrived: true,
+        }),
+      ]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-09', 'SV310')).toEqual({
+      flightNumber: 'SV310',
+      status: 'diverted',
+      takeoffTime: '11:03',
+      footnote: '†',
+    });
+    expect(view.footnotes).toEqual([
+      { marker: '†', kind: 'diverted', flightNumber: 'SV310', scheduledDate: '2026-11-09', divertedTo: 'المدينة', arrived: true },
+    ]);
+  });
+  it('keeps a takeoff after local midnight on its scheduled day, with a * footnote', () => {
+    const view = buildRouteView(
+      cairo([obs({ flightNumber: 'XY270', scheduledDate: '2026-11-07', runwayTakeoffUtc: '2026-11-07T22:17:00Z', arrived: true })]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-07', 'XY270')).toEqual({ flightNumber: 'XY270', status: 'confirmed', takeoffTime: '00:17', footnote: '*' });
+    expect(cell(view, '2026-11-08', 'XY270')?.status).not.toBe('confirmed');
+    expect(view.footnotes).toEqual([
+      {
+        marker: '*',
+        kind: 'takeoff-after-midnight',
+        flightNumber: 'XY270',
+        scheduledDate: '2026-11-07',
+        takeoffDate: '2026-11-08',
+        takeoffTime: '00:17',
+      },
+    ]);
+  });
+  it('shows days before a flight was first seen as not-scheduled and later days without data as unconfirmed', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          obs({ flightNumber: 'XY274', scheduledDate: '2026-11-11', runwayTakeoffUtc: '2026-11-11T11:34:00Z', arrived: true }),
+          obs({ flightNumber: 'XY274', scheduledDate: '2026-11-13', scheduledDepartureUtc: '2026-11-13T10:10:00Z' }),
+        ],
+        { XY274: '2026-11-11' },
+      ),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-10', 'XY274')?.status).toBe('not-scheduled');
+    expect(cell(view, '2026-10-30', 'XY274')?.status).toBe('not-scheduled');
+    expect(cell(view, '2026-11-12', 'XY274')?.status).toBe('unconfirmed');
+    expect(cell(view, '2026-11-13', 'XY274')?.status).toBe('unconfirmed');
+  });
+  it('merges observations of one operation day: later observedAt wins per field, missing fields never erase known ones', () => {
+    const view = buildRouteView(
+      cairo([
+        // Listed out of order on purpose.
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-12', source: 'opensky', observedAt: '2026-11-13T04:00:00Z', arrived: true }),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-12', observedAt: '2026-11-12T16:00:00Z', runwayTakeoffUtc: '2026-11-12T10:54:00Z' }),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-12', observedAt: '2026-11-12T04:00:00Z', runwayTakeoffUtc: '2026-11-12T10:40:00Z' }),
+      ]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-12', 'SV310')).toEqual({ flightNumber: 'SV310', status: 'confirmed', takeoffTime: '12:54' });
+  });
+  it('never downgrades a confirmed takeoff and landing, even if a later source reports otherwise', () => {
+    const view = buildRouteView(
+      cairo([
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-11', observedAt: '2026-11-11T16:00:00Z', runwayTakeoffUtc: '2026-11-11T09:12:00Z', arrived: true }),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-11', observedAt: '2026-11-12T04:00:00Z', source: 'opensky', arrived: false, cancelled: true }),
+      ]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-11', 'SV310')).toEqual({ flightNumber: 'SV310', status: 'confirmed', takeoffTime: '11:12' });
+  });
+  it('covers the 16 days before today in Sunday-to-Saturday weeks, newest first', () => {
+    const view = buildRouteView(cairo([obs({ flightNumber: 'SV310', scheduledDate: '2026-11-14' })]), TODAY);
+    expect(view.range).toEqual({ from: '2026-10-30', to: '2026-11-14' });
+    expect(view.history.map((w) => [w.from, w.to, w.rows.length])).toEqual([
+      ['2026-11-08', '2026-11-14', 7],
+      ['2026-11-01', '2026-11-07', 7],
+      ['2026-10-30', '2026-10-31', 2],
+    ]);
+    expect(view.history[0]?.rows.map((r) => r.date).slice(0, 2)).toEqual(['2026-11-14', '2026-11-13']);
+  });
+});
+
+describe('buildRouteView schedule', () => {
+  it("lists tomorrow's flights by scheduled departure in origin local time, unknown times last", () => {
+    const view = buildRouteView(
+      cairo([
+        obs({ flightNumber: 'XY270', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T11:25:00Z' }),
+        obs({ flightNumber: 'SV312', scheduledDate: '2026-11-16' }),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T08:35:00Z' }),
+        obs({ flightNumber: 'XY274', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T10:10:00Z' }),
+        obs({ flightNumber: 'F3608', scheduledDate: '2026-11-14', scheduledDepartureUtc: '2026-11-14T13:05:00Z' }),
+      ]),
+      TODAY,
+    );
+    expect(view.tomorrow).toBe('2026-11-16');
+    expect(view.schedule.map((r) => [r.flightNumber, r.airline, r.scheduledDeparture])).toEqual([
+      ['SV310', 'SV', '10:35'],
+      ['XY274', 'XY', '12:10'],
+      ['XY270', 'XY', '13:25'],
+      ['SV312', 'SV', undefined],
+    ]);
+  });
+  it("orders history columns like tomorrow's schedule, followed by flights flown recently but not tomorrow", () => {
+    const view = buildRouteView(
+      cairo([
+        obs({ flightNumber: 'XY270', scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T11:57:00Z', arrived: true }),
+        obs({ flightNumber: 'F3608', scheduledDate: '2026-11-13', runwayTakeoffUtc: '2026-11-13T13:15:00Z', arrived: true }),
+        obs({ flightNumber: 'XY270', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T11:25:00Z' }),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T08:35:00Z' }),
+        obs({ flightNumber: 'SV999', scheduledDate: '2026-10-01', runwayTakeoffUtc: '2026-10-01T08:35:00Z', arrived: true }),
+      ]),
+      TODAY,
+    );
+    expect(view.historyFlights).toEqual(['SV310', 'XY270', 'F3608']);
+    expect(view.history[0]?.rows[0]?.cells.map((c) => c.flightNumber)).toEqual(['SV310', 'XY270', 'F3608']);
+  });
+  it('flags a flight first seen today as new', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          obs({ flightNumber: 'F3610', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T16:20:00Z' }),
+          obs({ flightNumber: 'SV310', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T08:35:00Z' }),
+        ],
+        { F3610: TODAY, SV310: '2026-11-14' },
+      ),
+      TODAY,
+    );
+    expect(view.schedule.map((r) => [r.flightNumber, r.isNew])).toEqual([
+      ['SV310', false],
+      ['F3610', true],
+    ]);
+  });
+});
+
+/** Confirmed operation days for `flightNumber` on each listed day of November 2026, taking off 09:00Z. */
+function confirmedNov(flightNumber: string, days: number[]): Observation[] {
+  return days.map((d) => {
+    const date = `2026-11-${String(d).padStart(2, '0')}`;
+    return obs({ flightNumber, scheduledDate: date, runwayTakeoffUtc: `${date}T09:00:00Z`, arrived: true });
+  });
+}
+
+function tomorrowOf(flightNumber: string): Observation {
+  return obs({ flightNumber, scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T08:35:00Z' });
+}
+
+function streakOf(view: RouteView, flightNumber: string) {
+  return view.schedule.find((r) => r.flightNumber === flightNumber)?.streak;
+}
+
+describe('buildRouteView streak', () => {
+  it('counts consecutive direct operations up to yesterday; a diversion resets it', () => {
+    const view = buildRouteView(
+      cairo([
+        tomorrowOf('SV310'),
+        ...confirmedNov('SV310', [7, 8]),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-09', runwayTakeoffUtc: '2026-11-09T09:03:00Z', diverted: true, arrived: true }),
+        ...confirmedNov('SV310', [10, 11, 12, 13, 14]),
+      ]),
+      TODAY,
+    );
+    expect(streakOf(view, 'SV310')).toEqual({ days: 5, since: '2026-11-10' });
+  });
+  it('is reset by a cancellation', () => {
+    const view = buildRouteView(
+      cairo([
+        tomorrowOf('XY274'),
+        ...confirmedNov('XY274', [10, 11]),
+        obs({ flightNumber: 'XY274', scheduledDate: '2026-11-12', cancelled: true }),
+        ...confirmedNov('XY274', [13, 14]),
+      ]),
+      TODAY,
+    );
+    expect(streakOf(view, 'XY274')).toEqual({ days: 2, since: '2026-11-13' });
+  });
+
+  it('is reset by a day without confirmed data', () => {
+    const view = buildRouteView(cairo([tomorrowOf('XY270'), ...confirmedNov('XY270', [8, 9, 10, 12, 13, 14])]), TODAY);
+    expect(streakOf(view, 'XY270')).toEqual({ days: 3, since: '2026-11-12' });
+  });
+
+  it('is zero when yesterday was not a direct operation', () => {
+    const view = buildRouteView(
+      cairo([tomorrowOf('SV310'), ...confirmedNov('SV310', [12, 13]), obs({ flightNumber: 'SV310', scheduledDate: '2026-11-14', cancelled: true })]),
+      TODAY,
+    );
+    expect(streakOf(view, 'SV310')).toEqual({ days: 0 });
+  });
+  it('ends at the latest completed day: a flight still awaiting arrival confirmation neither counts nor resets', () => {
+    const view = buildRouteView(
+      cairo([
+        tomorrowOf('XY270'),
+        ...confirmedNov('XY270', [11, 12, 13]),
+        obs({ flightNumber: 'XY270', scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T22:30:00Z' }),
+      ]),
+      TODAY,
+    );
+    expect(streakOf(view, 'XY270')).toEqual({ days: 3, since: '2026-11-11' });
+  });
+  it('counts a landing with an unknown runway time as a direct operation', () => {
+    const view = buildRouteView(
+      cairo([tomorrowOf('SV310'), ...confirmedNov('SV310', [12, 14]), obs({ flightNumber: 'SV310', scheduledDate: '2026-11-13', arrived: true })]),
+      TODAY,
+    );
+    expect(streakOf(view, 'SV310')).toEqual({ days: 3, since: '2026-11-12' });
+  });
+
+  it('runs past the start of the history and across a takeoff after midnight', () => {
+    const october = [27, 28, 29, 30, 31].map((d) =>
+      obs({ flightNumber: 'XY270', scheduledDate: `2026-10-${d}`, runwayTakeoffUtc: `2026-10-${d}T11:30:00Z`, arrived: true }),
+    );
+    const view = buildRouteView(
+      cairo([
+        tomorrowOf('XY270'),
+        obs({ flightNumber: 'XY270', scheduledDate: '2026-10-26', cancelled: true }),
+        ...october,
+        ...confirmedNov('XY270', [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14]),
+        obs({ flightNumber: 'XY270', scheduledDate: '2026-11-07', runwayTakeoffUtc: '2026-11-07T22:17:00Z', arrived: true }),
+      ]),
+      TODAY,
+    );
+    expect(streakOf(view, 'XY270')).toEqual({ days: 19, since: '2026-10-27' });
+  });
+});

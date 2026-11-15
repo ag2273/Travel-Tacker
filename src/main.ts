@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   try {
     const res = await fetch('data/snapshot.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    renderApp(root, (await res.json()) as Snapshot);
+    renderApp(root, (await res.json()) as Snapshot, new Date());
   } catch {
     root.textContent = 'تعذّر تحميل البيانات';
   }
