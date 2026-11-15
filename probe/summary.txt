@@ -1,0 +1,9 @@
+secrets present: rapid=yes serp=yes osid=yes ossec=yes
+adb-heca-yesterday 403
+adb-oerk-yesterday 429
+adb-heca-tomorrow 429
+adb-sv310-yesterday 429
+serp 200
+opensky token: ok
+os-HECA 404
+os-OERK 404

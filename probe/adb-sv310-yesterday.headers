@@ -1,0 +1,12 @@
+HTTP/2 429 
+date: Sun, 15 Nov 2026 21:30:41 GMT
+content-type: application/json
+x-rapidapi-version: 0.0.63
+x-rapidapi-region: AWS - us-east-1
+x-rapidapi-request-id: 3bf3f0602b9fec4b9dea4404161c90c1099e49734a60540ccad66db5456e77b8
+x-rapidapi-proxy-response: true
+server: RapidAPI-0.0.63
+x-content-type-options: nosniff
+x-frame-options: DENY
+referrer-policy: strict-origin-when-cross-origin
+
