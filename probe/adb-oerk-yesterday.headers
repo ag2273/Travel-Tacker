@@ -1,9 +1,10 @@
-HTTP/2 429 
-date: Sun, 15 Nov 2026 21:30:41 GMT
+HTTP/2 403 
+date: Sun, 15 Nov 2026 21:31:45 GMT
 content-type: application/json
+vary: Accept-Encoding
 x-rapidapi-version: 0.0.63
 x-rapidapi-region: AWS - us-east-1
-x-rapidapi-request-id: b142af8048d7667dc77e17a43d8c5bbb5c8516711f3e72ead7bcc8dd112409e6
+x-rapidapi-request-id: a24a0cc6676e5301e64c73ae3fb30b9e49daccedd9f349ede9c7a48f835128e5
 x-rapidapi-proxy-response: true
 server: RapidAPI-0.0.63
 x-content-type-options: nosniff

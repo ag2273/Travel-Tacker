@@ -1,9 +1,13 @@
 secrets present: rapid=yes serp=yes osid=yes ossec=yes
 adb-heca-yesterday 403
-adb-oerk-yesterday 429
-adb-heca-tomorrow 429
-adb-sv310-yesterday 429
-serp 200
+adb-oerk-yesterday 403
+adb-heca-tomorrow 403
+adb-sv310-yesterday 403
 opensky token: ok
 os-HECA 404
+os-arr-HECA 200
 os-OERK 404
+os-arr-OERK 404
+os-EGLL 200
+os-arr-EGLL 200
+EGLL count 61
