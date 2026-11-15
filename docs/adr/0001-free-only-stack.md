@@ -20,3 +20,6 @@ The owner requires every part of the app to cost nothing.
 - The data updates twice a day (owner confirmed), not in real time.
 - Any new data source must have a free tier that fits the budget above. Write a new ADR before adding one.
 - The page must credit AeroDataBox.
+- Probing (2026-11-15) showed AeroDataBox's free data for HECA and OERK is schedule-only (`quality: ["Basic"]`, no revised, runway or actual times). It tells us which flights are scheduled on a date and when; the collector spends 2 units per airport per run, 2 runs a day (about 248 units a month, capped at 360 by `data/usage.json`).
+- OpenSky has no useful coverage at CAI or RUH, so it is dropped as the backup.
+- The actual runway takeoff source is not decided yet (candidates: AirLabs, AviationStack); it needs its own ADR. Until then, past days show `unconfirmed`.
