@@ -17,19 +17,20 @@ jobs:
         run: |
           set +e
           mkdir -p probe
-          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary2.txt
-          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary2.txt; sleep 2; }
-          g al-sched-cai-ruh "https://airlabs.co/api/v9/schedules?dep_iata=CAI&arr_iata=RUH&api_key=$AL"
-          g al-sched-ruh-cai "https://airlabs.co/api/v9/schedules?dep_iata=RUH&arr_iata=CAI&api_key=$AL"
-          g al-flight-sv312 "https://airlabs.co/api/v9/flight?flight_iata=SV312&api_key=$AL"
-          g al-flight-xy272 "https://airlabs.co/api/v9/flight?flight_iata=XY272&api_key=$AL"
-          g as-cai-ruh "https://api.aviationstack.com/v1/flights?access_key=$AS&dep_iata=CAI&arr_iata=RUH&limit=100"
-          g as-ruh-cai "https://api.aviationstack.com/v1/flights?access_key=$AS&dep_iata=RUH&arr_iata=CAI&limit=100"
+          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary3.txt
+          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary3.txt; sleep 2; }
+          g al-rx320 "https://airlabs.co/api/v9/flight?flight_iata=RX320&api_key=$AL"
+          g al-rx332 "https://airlabs.co/api/v9/flight?flight_iata=RX332&api_key=$AL"
+          g al-sm461 "https://airlabs.co/api/v9/flight?flight_iata=SM461&api_key=$AL"
+          g al-e5410 "https://airlabs.co/api/v9/flight?flight_iata=E5410&api_key=$AL"
+          g al-rx331 "https://airlabs.co/api/v9/flight?flight_iata=RX331&api_key=$AL"
+          g al-sm462 "https://airlabs.co/api/v9/flight?flight_iata=SM462&api_key=$AL"
+          g al-e5411 "https://airlabs.co/api/v9/flight?flight_iata=E5411&api_key=$AL"
           for f in probe/*.json; do
             [ -n "$AL" ] && sed -i "s/$AL/REDACTED/g" "$f"
             [ -n "$AS" ] && sed -i "s/$AS/REDACTED/g" "$f"
           done
-          cat probe/summary2.txt
+          cat probe/summary3.txt
       - name: Commit results
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
