@@ -1,7 +1,5 @@
 import { buildRouteView, localDateIn } from '../domain';
 import type {
-  AirlineCode,
-  AirportCode,
   Footnote,
   HistoryCell,
   LocalDate,
@@ -11,22 +9,16 @@ import type {
   Streak,
 } from '../domain';
 import type { Snapshot } from '../snapshot';
+import { STRINGS } from './i18n';
+import type { Lang, Strings } from './i18n';
 
-const CITY: Record<AirportCode, string> = { CAI: 'القاهرة', RUH: 'الرياض' };
-
-const AIRLINE: Record<AirlineCode, string> = {
-  SV: 'السعودية',
-  XY: 'طيران ناس',
-  F3: 'طيران أديل',
-};
-
-/** History symbol and its legend text for every status that is not shown as a plain time. */
-const SYMBOL: Partial<Record<OperationStatus, { symbol: string; label: string }>> = {
-  unconfirmed: { symbol: '—', label: 'بيانات غير موثّقة' },
-  'not-scheduled': { symbol: '···', label: 'غير مجدولة' },
-  'arrival-pending': { symbol: '?', label: 'أقلعت والوصول قيد التحقق' },
-  cancelled: { symbol: '×', label: 'إلغاء مؤكَّد' },
-  'arrived-no-takeoff-time': { symbol: '✓', label: 'وصلت، وقت المدرج غير موثّق' },
+/** History symbol for every status that is not shown as a plain time. */
+const SYMBOL: Partial<Record<OperationStatus, string>> = {
+  unconfirmed: '—',
+  'not-scheduled': '···',
+  'arrival-pending': '?',
+  cancelled: '×',
+  'arrived-no-takeoff-time': '✓',
 };
 const LEGEND_ORDER: OperationStatus[] = [
   'unconfirmed',
@@ -36,43 +28,39 @@ const LEGEND_ORDER: OperationStatus[] = [
   'arrived-no-takeoff-time',
 ];
 
-// ---- formatting (Arabic-Indic digits for dates and counts; times stay HH:MM) ----
+// ---- language and formatting (Arabic-Indic digits in Arabic; times stay HH:MM) ----
+
+// Set once at the start of each (synchronous) render.
+let t: Strings = STRINGS.ar;
+let fmt: (opts: Intl.DateTimeFormatOptions) => Intl.DateTimeFormat;
 
 const asUtcDate = (d: LocalDate) => new Date(`${d}T00:00:00Z`);
-const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ar-EG', { timeZone: 'UTC', ...opts });
-const dayMonthFmt = fmt({ day: 'numeric', month: 'long' });
-const dayFmt = fmt({ day: 'numeric' });
-const weekdayFmt = fmt({ weekday: 'long' });
-const monthFmt = fmt({ month: 'long' });
-const num = new Intl.NumberFormat('ar-EG');
-
-const dayMonth = (d: LocalDate) => dayMonthFmt.format(asUtcDate(d));
+const dayMonth = (d: LocalDate) => fmt({ day: 'numeric', month: t.monthStyle }).format(asUtcDate(d));
+const weekday = (d: LocalDate) => fmt({ weekday: 'long' }).format(asUtcDate(d));
 
 function dateRange(from: LocalDate, to: LocalDate): string {
-  const sameMonth = monthFmt.format(asUtcDate(from)) === monthFmt.format(asUtcDate(to));
-  const start = sameMonth ? dayFmt.format(asUtcDate(from)) : dayMonth(from);
-  return `من ${start} إلى ${dayMonth(to)}`;
-}
-
-/** Arabic count of days: ١ يوم، ٢ يومان، ٣–١٠ أيام، ١١+ يومًا. */
-function daysCount(n: number): string {
-  if (n === 1) return 'يوم واحد';
-  if (n === 2) return 'يومان';
-  return `${num.format(n)} ${n <= 10 ? 'أيام' : 'يومًا'}`;
-}
-
-function divertedPhrase(place: string | undefined): string {
-  if (!place) return 'حُوِّلت';
-  return place.startsWith('ال') ? `حُوِّلت لل${place.slice(2)}` : `حُوِّلت إلى ${place}`;
+  const month = fmt({ month: 'long' });
+  const sameMonth = month.format(asUtcDate(from)) === month.format(asUtcDate(to));
+  return t.dateRange(dayMonth(from), dayMonth(to), sameMonth, fmt({ day: 'numeric' }).format(asUtcDate(from)));
 }
 
 function footnoteText(f: Footnote, view: RouteView): string {
   if (f.kind === 'takeoff-after-midnight') {
-    const when = Number(f.takeoffTime.slice(0, 2)) < 6 ? 'فجر' : 'يوم';
-    return `${f.marker} رحلة ${f.flightNumber} ليوم ${dayMonth(f.scheduledDate)} أقلعت ${when} ${dayMonth(f.takeoffDate)}.`;
+    return t.takeoffAfterMidnight(
+      f.marker,
+      f.flightNumber,
+      dayMonth(f.scheduledDate),
+      dayMonth(f.takeoffDate),
+      Number(f.takeoffTime.slice(0, 2)) < 6,
+    );
   }
-  const arrived = f.arrived ? ` ثم وصلت ${CITY[view.destination]}` : '';
-  return `${f.marker} رحلة ${f.flightNumber} ليوم ${dayMonth(f.scheduledDate)} ${divertedPhrase(f.divertedTo)}${arrived}.`;
+  return t.diverted(
+    f.marker,
+    f.flightNumber,
+    dayMonth(f.scheduledDate),
+    f.divertedTo,
+    f.arrived ? t.city[view.destination] : null,
+  );
 }
 
 // ---- DOM helpers ----
@@ -108,33 +96,33 @@ function streakCell(streak: Streak): HTMLTableCellElement {
     td.append(el('span', '—', 'muted'));
     return td;
   }
-  td.append(el('strong', daysCount(streak.days)), el('span', `من ${dayMonth(streak.since)}`, 'since'));
+  td.append(el('strong', t.streakDays(streak.days)), el('span', t.since(dayMonth(streak.since)), 'since'));
   return td;
 }
 
 function scheduleRow(r: ScheduleRow): HTMLTableRowElement {
   const tr = el('tr');
   const flight = th('', 'row', 'flight');
-  flight.append(ltr(r.flightNumber, 'flight-number'), el('span', AIRLINE[r.airline], 'airline'));
-  if (r.isNew) flight.append(el('span', 'مضافة اليوم', 'badge'));
+  flight.append(ltr(r.flightNumber, 'flight-number'), el('span', t.airline[r.airline], 'airline'));
+  if (r.isNew) flight.append(el('span', t.addedToday, 'badge'));
   const dep = el('td', undefined, 'time');
-  dep.append(r.scheduledDeparture ? ltr(r.scheduledDeparture, 'ltr strong') : el('span', 'غير مؤكَّد', 'muted'));
+  dep.append(r.scheduledDeparture ? ltr(r.scheduledDeparture, 'ltr strong') : el('span', t.notConfirmed, 'muted'));
   tr.append(flight, dep, streakCell(r.streak));
   return tr;
 }
 
 function scheduleSection(view: RouteView): HTMLElement {
   const section = el('section', undefined, 'card-section schedule');
-  const title = el('h3', 'مواعيد الغد');
-  title.append(el('span', `${weekdayFmt.format(asUtcDate(view.tomorrow))} ${dayMonth(view.tomorrow)}`, 'sub'));
+  const title = el('h3', t.tomorrowSchedule);
+  title.append(el('span', `${weekday(view.tomorrow)} ${dayMonth(view.tomorrow)}`, 'sub'));
   section.append(title);
   if (view.schedule.length === 0) {
-    section.append(el('p', 'لا توجد رحلات مجدولة', 'muted'));
+    section.append(el('p', t.noFlights, 'muted'));
     return section;
   }
   const table = el('table', undefined, 'schedule-table');
   const head = el('tr');
-  head.append(th('الرحلة', 'col'), th('الإقلاع المجدول', 'col'), th('تشغيل مباشر متتالٍ', 'col'));
+  head.append(th(t.colFlight, 'col'), th(t.colDeparture, 'col'), th(t.colStreak, 'col'));
   table.append(el('thead'), el('tbody'));
   table.tHead!.append(head);
   table.tBodies[0]!.append(...view.schedule.map(scheduleRow));
@@ -145,32 +133,33 @@ function scheduleSection(view: RouteView): HTMLElement {
 function historyCell(c: HistoryCell): HTMLTableCellElement {
   const td = el('td', undefined, `cell status-${c.status}`);
   const sym = SYMBOL[c.status];
+  const label = t.legend[c.status];
   if (c.takeoffTime) {
     td.append(ltr(c.takeoffTime, 'ltr strong'));
     if (c.status === 'arrival-pending') td.append(el('span', '?', 'mark'));
   } else {
-    td.append(el('span', sym?.symbol ?? '—', 'symbol'));
+    td.append(el('span', sym ?? '—', 'symbol'));
   }
   if (c.footnote) td.append(el('sup', c.footnote, 'mark'));
-  if (sym) td.title = sym.label;
+  if (label) td.title = label;
   return td;
 }
 
 function historySection(view: RouteView): HTMLElement {
   const section = el('section', undefined, 'card-section history');
-  const city = CITY[view.origin];
+  const city = t.city[view.origin];
   section.append(
-    el('h3', 'الإقلاع الفعلي من المدرج'),
-    el('p', `بتوقيت ${city}، حسب يوم الرحلة المجدول`, 'subtitle'),
+    el('h3', t.historyTitle),
+    el('p', t.historySubtitle(city), 'subtitle'),
     el('p', dateRange(view.range.from, view.range.to), 'range'),
   );
 
   const scroller = el('div', undefined, 'table-scroll');
   scroller.tabIndex = 0;
   const table = el('table', undefined, 'history-table');
-  table.append(el('caption', `سجل الإقلاع ${dateRange(view.range.from, view.range.to)}`, 'visually-hidden'));
+  table.append(el('caption', t.historyCaption(dateRange(view.range.from, view.range.to)), 'visually-hidden'));
   const head = el('tr');
-  head.append(th('اليوم', 'col', 'day'));
+  head.append(th(t.colDay, 'col', 'day'));
   for (const f of view.historyFlights) {
     const h = th('', 'col');
     h.append(ltr(f, 'flight-number'));
@@ -190,7 +179,7 @@ function historySection(view: RouteView): HTMLElement {
       const tr = el('tr');
       const day = th('', 'row', 'day');
       day.append(
-        el('span', weekdayFmt.format(asUtcDate(row.date)), 'weekday'),
+        el('span', weekday(row.date), 'weekday'),
         el('span', dayMonth(row.date), 'date'),
       );
       tr.append(day, ...row.cells.map(historyCell));
@@ -202,11 +191,11 @@ function historySection(view: RouteView): HTMLElement {
   section.append(scroller);
 
   const legend = el('div', undefined, 'legend');
-  legend.append(el('h4', 'حالات السجل'));
+  legend.append(el('h4', t.legendTitle));
   const list = el('ul');
   for (const s of LEGEND_ORDER) {
     const item = el('li');
-    item.append(el('span', SYMBOL[s]!.symbol, 'symbol'), el('span', SYMBOL[s]!.label));
+    item.append(el('span', SYMBOL[s]!, 'symbol'), el('span', t.legend[s]));
     list.append(item);
   }
   legend.append(list);
@@ -217,7 +206,7 @@ function historySection(view: RouteView): HTMLElement {
     for (const f of view.footnotes) notes.append(el('li', footnoteText(f, view)));
     section.append(notes);
   }
-  section.append(el('p', 'التشغيل المباشر يُحسب بعد تأكيد الإقلاع والوصول للمطارين.', 'note'));
+  section.append(el('p', t.note, 'note'));
   return section;
 }
 
@@ -227,9 +216,9 @@ function renderRoute(view: RouteView, generatedAt: string): HTMLElement {
   section.setAttribute('aria-labelledby', `title-${view.id}`);
 
   const header = el('header', undefined, 'route-header');
-  const h2 = el('h2', `${CITY[view.origin]} إلى ${CITY[view.destination]}`);
+  const h2 = el('h2', t.route(t.city[view.origin], t.city[view.destination]));
   h2.id = `title-${view.id}`;
-  const updated = new Intl.DateTimeFormat('ar-EG', {
+  const updated = new Intl.DateTimeFormat(t.locale, {
     timeZone: view.originTimeZone,
     day: 'numeric',
     month: 'long',
@@ -239,7 +228,7 @@ function renderRoute(view: RouteView, generatedAt: string): HTMLElement {
   header.append(
     h2,
     ltr(`${view.origin} → ${view.destination}`, 'route-code'),
-    el('p', `تحديث ${updated}`, 'updated'),
+    el('p', t.updated(updated), 'updated'),
   );
 
   // T4 fills this slot with the lowest fares.
@@ -252,10 +241,12 @@ function renderRoute(view: RouteView, generatedAt: string): HTMLElement {
 }
 
 /** Renders every route of the snapshot as seen at `now` (today = the local date at each origin). */
-export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date): void {
+export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang: Lang = 'ar'): void {
+  t = STRINGS[lang];
+  fmt = (opts) => new Intl.DateTimeFormat(t.locale, { timeZone: 'UTC', ...opts });
   const views = snapshot.routes.map((r) => buildRouteView(r, localDateIn(r.originTimeZone, now)));
   root.replaceChildren(
     ...views.map((v) => renderRoute(v, snapshot.generatedAt)),
-    el('footer', 'البيانات: AeroDataBox'),
+    el('footer', t.footer),
   );
 }

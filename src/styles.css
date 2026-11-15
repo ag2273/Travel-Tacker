@@ -92,3 +92,16 @@ thead th { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .note { font-size: 0.75rem; color: var(--muted); margin: 8px 0 12px; }
 
 footer { text-align: center; font-size: 0.8rem; color: #666; padding: 8px 0 16px; }
+
+.toolbar { display: flex; justify-content: flex-end; padding: 8px 12px 0; }
+.lang-toggle {
+  font: inherit;
+  font-size: 0.85rem;
+  color: #5b2a86;
+  background: #fff;
+  border: 1px solid #5b2a86;
+  border-radius: 999px;
+  padding: 4px 14px;
+  min-height: 32px;
+  cursor: pointer;
+}
