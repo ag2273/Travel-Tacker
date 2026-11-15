@@ -1,6 +1,6 @@
 # 0001: Free-only stack
 
-Status: accepted (2026-11-15). Pending owner confirmation: update cadence and public repo.
+Status: accepted (2026-11-15).
 
 ## Context
 
@@ -13,10 +13,10 @@ The owner requires every part of the app to cost nothing.
 - **Fares**: SerpApi Google Flights, free plan of 250 searches/month. One search per route per day.
 - **Compute**: GitHub Actions cron.
 - **Storage**: JSON snapshots committed to this repo. No database.
-- **Hosting**: static PWA on GitHub Pages (requires a public repo).
+- **Hosting**: static PWA on Cloudflare Pages (free plan) on the owner's domain. The repo stays private; GitHub Actions' free private-repo minutes cover the collector.
 
 ## Consequences
 
-- The data updates about twice a day, not in real time.
+- The data updates twice a day (owner confirmed), not in real time.
 - Any new data source must have a free tier that fits the budget above. Write a new ADR before adding one.
 - The page must credit AeroDataBox.

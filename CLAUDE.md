@@ -6,7 +6,7 @@ The owner writes in Egyptian Arabic. The UI is Arabic-first (RTL) with English.
 
 ## Hard constraints
 
-- **Everything must be free.** No paid API tier, hosting or database. See `docs/adr/0001-free-only-stack.md` before adding any service.
+- **Everything must be free.** No paid API tier, hosting or database. Hosting is Cloudflare Pages; the repo is private. See `docs/adr/0001-free-only-stack.md` before adding any service.
 - API keys live only in GitHub Actions secrets. Never commit them.
 
 ## Working method
