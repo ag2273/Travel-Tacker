@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-15T06:00:00Z",
+  "routes": [
+    {
+      "id": "CAI-RUH",
+      "origin": "CAI",
+      "destination": "RUH",
+      "originTimeZone": "Africa/Cairo",
+      "schedule": [
+        { "flightNumber": "SV310", "airline": "Saudia", "scheduledDepartureLocal": "10:35" },
+        { "flightNumber": "XY274", "airline": "flynas", "scheduledDepartureLocal": "12:10" },
+        { "flightNumber": "XY270", "airline": "flynas", "scheduledDepartureLocal": "13:25" },
+        { "flightNumber": "F3608", "airline": "flyadeal", "scheduledDepartureLocal": "15:05" },
+        { "flightNumber": "XY272", "airline": "flynas", "scheduledDepartureLocal": "19:40" },
+        { "flightNumber": "SV312", "airline": "Saudia", "scheduledDepartureLocal": "19:55" }
+      ]
+    },
+    {
+      "id": "RUH-CAI",
+      "origin": "RUH",
+      "destination": "CAI",
+      "originTimeZone": "Asia/Riyadh",
+      "schedule": [
+        { "flightNumber": "XY273", "airline": "flynas", "scheduledDepartureLocal": "09:00" },
+        { "flightNumber": "XY269", "airline": "flynas", "scheduledDepartureLocal": "10:35" },
+        { "flightNumber": "F3607", "airline": "flyadeal", "scheduledDepartureLocal": "12:00" },
+        { "flightNumber": "SV313", "airline": "Saudia", "scheduledDepartureLocal": "16:30" },
+        { "flightNumber": "XY271", "airline": "flynas", "scheduledDepartureLocal": "16:50" }
+      ]
+    }
+  ]
+}
