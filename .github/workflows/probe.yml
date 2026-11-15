@@ -24,7 +24,7 @@ jobs:
           Y=$(TZ=Africa/Cairo date -d yesterday +%F)
           T=$(TZ=Africa/Cairo date -d tomorrow +%F)
           echo "secrets present: rapid=${RAPIDAPI_API_KEY:+yes} serp=${SERP_API_KEY:+yes} osid=${OPENSKY_CLIENT_ID:+yes} ossec=${OPENSKY_CLIENT_SECRET:+yes}" > probe/summary.txt
-          adb() { curl -sS -D "probe/$1.headers" -o "probe/$1.json" -w "$1 %{http_code}\n" -H "X-RapidAPI-Key: $RAPIDAPI_API_KEY" -H "X-RapidAPI-Host: $H" "https://$H$2" >> probe/summary.txt; }
+          adb() { curl -sS -D "probe/$1.headers" -o "probe/$1.json" -w "$1 %{http_code}\n" -H "X-RapidAPI-Key: $RAPIDAPI_API_KEY" -H "X-RapidAPI-Host: $H" "https://$H$2" >> probe/summary.txt; sleep 3; }
           Q='withLeg=true&direction=Departure&withCancelled=true&withCodeshared=false&withCargo=false&withPrivate=false&withLocation=false'
           adb adb-heca-yesterday "/flights/airports/icao/HECA/${Y}T08:00/${Y}T20:00?$Q"
           adb adb-oerk-yesterday "/flights/airports/icao/OERK/${Y}T06:00/${Y}T18:00?$Q"
@@ -32,7 +32,7 @@ jobs:
           adb adb-sv310-yesterday "/flights/number/SV310/${Y}?withAircraftImage=false&withLocation=false"
           # strip any echoed auth headers just in case
           sed -i '/^x-rapidapi-key/Id' probe/*.headers
-          # SerpApi Google Flights, one-way economy, tomorrow
+          if false; then
           curl -sS -o probe/serp-cai-ruh.json -w "serp %{http_code}\n" "https://serpapi.com/search.json?engine=google_flights&departure_id=CAI&arrival_id=RUH&outbound_date=${T}&type=2&travel_class=1&currency=SAR&hl=en&api_key=${SERP_API_KEY}" >> probe/summary.txt
           python3 - <<'PY'
           import json
@@ -45,11 +45,13 @@ jobs:
             open(p,'w').write(s)
           except Exception as e: print(e)
           PY
+          fi
           # OpenSky
           TOK=$(curl -sS -X POST https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token -d grant_type=client_credentials -d client_id="$OPENSKY_CLIENT_ID" -d client_secret="$OPENSKY_CLIENT_SECRET" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')
           echo "opensky token: ${TOK:+ok}" >> probe/summary.txt
-          B=$(date -u -d "2 days ago 00:00" +%s); E=$(date -u -d "yesterday 00:00" +%s)
-          for A in HECA OERK; do curl -sS -D probe/os-$A.headers -o probe/os-$A.json -w "os-$A %{http_code}\n" -H "Authorization: Bearer $TOK" "https://opensky-network.org/api/flights/departure?airport=$A&begin=$B&end=$E" >> probe/summary.txt; done
+          B=$(date -u -d "3 days ago 00:00" +%s); E=$(date -u -d "2 days ago 00:00" +%s)
+          for A in HECA OERK EGLL; do curl -sS -D probe/os-$A.headers -o probe/os-$A.json -w "os-$A %{http_code}\n" -H "Authorization: Bearer $TOK" "https://opensky-network.org/api/flights/departure?airport=$A&begin=$B&end=$E" >> probe/summary.txt; curl -sS -o probe/os-arr-$A.json -w "os-arr-$A %{http_code}\n" -H "Authorization: Bearer $TOK" "https://opensky-network.org/api/flights/arrival?airport=$A&begin=$B&end=$E" >> probe/summary.txt; done
+          python3 -c "import json;d=json.load(open('probe/os-EGLL.json'));print('EGLL count',len(d))" >> probe/summary.txt || true
           sed -i '/^authorization/Id' probe/*.headers
           cat probe/summary.txt
       - name: Commit results
