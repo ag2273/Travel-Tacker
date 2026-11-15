@@ -21,9 +21,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run collect
+      # Fares (SerpApi, 250 searches/month free) only on the 21:00 Cairo run and manual runs.
+      - run: npm run collect -- ${{ (github.event.schedule == '0 19 * * *' || github.event_name == 'workflow_dispatch') && '--with-fares' || '' }}
         env:
           RAPIDAPI_API_KEY: ${{ secrets.RAPIDAPI_API_KEY }}
+          SERP_API_KEY: ${{ secrets.SERP_API_KEY }}
       - name: Commit snapshot
         run: |
           git config user.name 'github-actions[bot]'

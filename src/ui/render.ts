@@ -1,5 +1,6 @@
 import { buildRouteView, localDateIn } from '../domain';
 import type {
+  FareRow,
   Footnote,
   HistoryCell,
   LocalDate,
@@ -130,6 +131,35 @@ function scheduleSection(view: RouteView): HTMLElement {
   return section;
 }
 
+function fareCard(f: FareRow, view: RouteView): HTMLElement {
+  const card = el('li', undefined, 'fare-card');
+  card.append(el('strong', t.airline[f.airline] ?? f.airlineName ?? f.airline, 'airline'));
+  if (f.lowestPriceSar === undefined) {
+    card.append(el('span', t.notConfirmed, 'muted'));
+    return card;
+  }
+  const checked = new Intl.DateTimeFormat(t.locale, {
+    timeZone: view.originTimeZone,
+    day: 'numeric',
+    month: t.monthStyle,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(f.checkedAt!));
+  card.append(el('span', t.fareFrom(t.price(f.lowestPriceSar)), 'price'), el('span', t.fareChecked(checked), 'muted checked'));
+  return card;
+}
+
+function faresSection(view: RouteView): HTMLElement | null {
+  if (view.fares.length === 0) return null;
+  const section = el('section', undefined, 'card-section fares');
+  section.dataset.slot = 'fares';
+  const list = el('ul', undefined, 'fare-cards');
+  list.append(...view.fares.map((f) => fareCard(f, view)));
+  section.append(el('h3', t.faresTitle), list);
+  return section;
+}
+
 function historyCell(c: HistoryCell): HTMLTableCellElement {
   const td = el('td', undefined, `cell status-${c.status}`);
   const sym = SYMBOL[c.status];
@@ -231,12 +261,7 @@ function renderRoute(view: RouteView, generatedAt: string): HTMLElement {
     el('p', t.updated(updated), 'updated'),
   );
 
-  // T4 fills this slot with the lowest fares.
-  const fares = el('div', undefined, 'fares-slot');
-  fares.dataset.slot = 'fares';
-  fares.hidden = true;
-
-  section.append(header, scheduleSection(view), fares, historySection(view));
+  section.append(header, scheduleSection(view), ...[faresSection(view)].filter((n) => n !== null), historySection(view));
   return section;
 }
 

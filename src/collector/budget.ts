@@ -3,10 +3,14 @@ export interface Usage {
   /** `YYYY-MM` */
   month: string;
   aerodatabox: { units: number };
+  /** Absent until the first fares search. */
+  serpapi?: { searches: number };
 }
 
 /** Our own monthly ceiling, below the free plan's 400 units. */
 export const MONTHLY_CAP = 360;
+/** Our own monthly ceiling for SerpApi searches, below the free plan's 250. */
+export const SEARCH_CAP = 200;
 /** Stop when the API itself reports fewer units than this left (`x-ratelimit-api-units-remaining`). */
 export const MIN_REMAINING = 20;
 
@@ -29,7 +33,25 @@ export function mayCall(usage: Usage, cost: number, now: Date, apiUnitsRemaining
   return spent(usage, now) + cost <= MONTHLY_CAP;
 }
 
+function spentSearches(usage: Usage, now: Date): number {
+  return usage.month === monthOf(now) ? (usage.serpapi?.searches ?? 0) : 0;
+}
+
+function counted(units: number, searches: number, now: Date): Usage {
+  return { month: monthOf(now), aerodatabox: { units }, ...(searches > 0 && { serpapi: { searches } }) };
+}
+
 /** `usage` after spending `cost` units now. */
 export function spend(usage: Usage, cost: number, now: Date): Usage {
-  return { month: monthOf(now), aerodatabox: { units: spent(usage, now) + cost } };
+  return counted(spent(usage, now) + cost, spentSearches(usage, now), now);
+}
+
+/** Whether one more SerpApi search stays within {@link SEARCH_CAP} this month. */
+export function maySearch(usage: Usage, now: Date): boolean {
+  return spentSearches(usage, now) + 1 <= SEARCH_CAP;
+}
+
+/** `usage` after one SerpApi search now. */
+export function spendSearch(usage: Usage, now: Date): Usage {
+  return counted(spent(usage, now), spentSearches(usage, now) + 1, now);
 }

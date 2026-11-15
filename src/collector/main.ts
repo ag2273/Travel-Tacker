@@ -1,10 +1,13 @@
 /**
- * The collector: `npm run collect [-- --fixtures <dir> [--now <ISO instant>]]`.
+ * The collector: `npm run collect [-- --fixtures <dir>] [--now <ISO instant>] [--with-fares]`.
  *
  * Each run fetches, for both routes, the origin airport's departures board for
  * tomorrow (origin local), folds the route flights into `public/data/snapshot.json`
  * and counts the API units in `data/usage.json`. On any error nothing is written
  * and the process exits non-zero.
+ *
+ * With `--with-fares` (the 19:00Z run) it also runs one SerpApi search per route for
+ * the lowest nonstop fares; a failed search warns and keeps the previous fares.
  *
  * AeroDataBox gives schedules only. A later actual-takeoff source plugs in as
  * one more producer of `Fetched` observations per route (with takeoff/landing
@@ -16,9 +19,10 @@ import { localDateIn } from '../domain';
 import { addDays } from '../domain/time';
 import type { AirportCode, LocalTime, RouteData, RouteId } from '../domain';
 import type { Snapshot } from '../snapshot';
+import { fetchFares, parseLowestFares } from '../sources/serpapi';
 import { FIDS_COST, SOURCE, fetchFids, parseFidsDepartures } from '../sources/aerodatabox';
 import type { FidsResponse } from '../sources/aerodatabox';
-import { mayCall, spend } from './budget';
+import { maySearch, mayCall, spend, spendSearch } from './budget';
 import type { Usage } from './budget';
 import { updateRouteData } from './updateRouteData';
 
@@ -89,6 +93,22 @@ function fixtureFids(dir: string): Fids {
   };
 }
 
+/** One fares search for a route and date; the raw SerpApi response. */
+type FaresSearch = (route: RouteId, travelDate: string) => Promise<unknown>;
+
+/** Dry run: answers from `serp-<origin>-<destination>.json`; a route with no such file has no fares. */
+function fixtureFares(dir: string): FaresSearch {
+  return async (route) => {
+    const name = `serp-${route.toLowerCase()}.json`;
+    try {
+      return JSON.parse(await readFile(join(dir, name), 'utf8')) as unknown;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new Error(`no fixture ${name} in ${dir}`);
+      throw e;
+    }
+  };
+}
+
 function emptyRoute(c: RouteConfig): RouteData {
   return { id: c.id, origin: c.origin, destination: c.destination, originTimeZone: c.originTimeZone, firstSeen: {}, observations: [] };
 }
@@ -109,7 +129,7 @@ async function writeAtomic(path: string, data: unknown, indent: number): Promise
   await rename(tmp, path);
 }
 
-function parseArgs(argv: string[]): { fixtures?: string; now: Date } {
+function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: boolean } {
   const value = (flag: string) => {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
@@ -117,7 +137,8 @@ function parseArgs(argv: string[]): { fixtures?: string; now: Date } {
   const now = new Date(value('--now') ?? Date.now());
   if (Number.isNaN(now.getTime())) throw new Error('--now must be an ISO instant');
   const fixtures = value('--fixtures');
-  return fixtures ? { fixtures, now } : { now };
+  const withFares = argv.includes('--with-fares');
+  return fixtures ? { fixtures, now, withFares } : { now, withFares };
 }
 
 async function main(): Promise<void> {
@@ -135,8 +156,18 @@ async function main(): Promise<void> {
   if (snapshot.schemaVersion !== 2) throw new Error(`unsupported snapshot schemaVersion ${String(snapshot.schemaVersion)}`);
   let usage = await readJson<Usage>(USAGE_PATH, { month: now.toISOString().slice(0, 7), aerodatabox: { units: 0 } });
 
+  let search: FaresSearch | undefined;
+  if (args.withFares) {
+    if (args.fixtures) search = fixtureFares(args.fixtures);
+    else if (process.env.SERP_API_KEY) {
+      const apiKey = process.env.SERP_API_KEY;
+      search = (route, travelDate) => fetchFares({ route, travelDate, apiKey });
+    } else console.warn('fares skipped: SERP_API_KEY is not set');
+  }
+
   let apiUnitsRemaining: number | undefined;
   let fetched = 0;
+  let faresSearched = 0;
   const routes: RouteData[] = [];
   for (const c of ROUTES) {
     let route = snapshot.routes.find((r) => r.id === c.id) ?? emptyRoute(c);
@@ -152,9 +183,25 @@ async function main(): Promise<void> {
       fetched++;
       console.log(`${c.id} ${date}: ${observations.length} scheduled flights`);
     }
+    if (search) {
+      // Fares are best effort: any failure keeps the previous fares and never fails the schedule.
+      if (!maySearch(usage, now)) console.warn(`${c.id}: fares skipped, SerpApi budget reached (${usage.serpapi?.searches ?? 0} searches this month)`);
+      else {
+        try {
+          const json = await search(c.id, date);
+          usage = spendSearch(usage, now);
+          faresSearched++;
+          const fares = parseLowestFares(json, { route: c.id, travelDate: date, observedAt: now.toISOString() });
+          route = { ...route, fares };
+          console.log(`${c.id} ${date}: ${fares.length} airlines with fares`);
+        } catch (e) {
+          console.warn(`${c.id}: fares skipped, ${e instanceof Error ? e.message : 'search failed'}`);
+        }
+      }
+    }
     routes.push(route);
   }
-  if (fetched === 0) {
+  if (fetched === 0 && faresSearched === 0) {
     console.warn('nothing fetched; snapshot unchanged');
     return;
   }
@@ -162,7 +209,7 @@ async function main(): Promise<void> {
   const next: Snapshot = { schemaVersion: 2, generatedAt: now.toISOString(), routes };
   await writeAtomic(SNAPSHOT_PATH, next, 1);
   await writeAtomic(USAGE_PATH, usage, 2);
-  console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
+  console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${usage.serpapi ? `, SerpApi ${usage.serpapi.searches} searches` : ''}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
 }
 
 main().catch((e: unknown) => {

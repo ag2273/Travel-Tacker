@@ -40,6 +40,18 @@ export interface Observation {
   observedAt: UtcInstant;
 }
 
+/** The cheapest nonstop one-way economy fare of one airline for one travel date. */
+export interface Fare {
+  airline: AirlineCode;
+  /** The source's airline name, e.g. "Nile Air". */
+  airlineName: string;
+  lowestPriceSar: number;
+  /** Departure date at the origin. */
+  travelDate: LocalDate;
+  /** When the fare was looked up. */
+  checkedAt: UtcInstant;
+}
+
 /** Everything persisted for one route: the input of `buildRouteView`. */
 export interface RouteData {
   id: RouteId;
@@ -50,6 +62,8 @@ export interface RouteData {
   /** First local date each flight number appeared in a schedule. */
   firstSeen: Record<string, LocalDate>;
   observations: Observation[];
+  /** Latest fares search (absent in snapshots written before fares existed). */
+  fares?: Fare[];
 }
 
 export type OperationStatus =
@@ -100,6 +114,14 @@ export interface ScheduleRow {
   streak: Streak;
 }
 
+/** One airline's card in the fares section; unpriced when tomorrow's schedule lists it but no fare was found. */
+export interface FareRow {
+  airline: AirlineCode;
+  airlineName?: string;
+  lowestPriceSar?: number;
+  checkedAt?: UtcInstant;
+}
+
 export interface HistoryCell {
   flightNumber: string;
   status: OperationStatus;
@@ -129,6 +151,8 @@ export interface RouteView {
   tomorrow: LocalDate;
   /** Tomorrow's flights ordered by scheduled departure; unknown times last. */
   schedule: ScheduleRow[];
+  /** Tomorrow's fares, cheapest first, then airlines with no fare. */
+  fares: FareRow[];
   /** Flight numbers heading the history columns: schedule order, then any others. */
   historyFlights: string[];
   /** The 16 operation days before today, newest week first. */
