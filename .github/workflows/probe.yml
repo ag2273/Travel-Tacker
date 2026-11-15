@@ -17,19 +17,18 @@ jobs:
         run: |
           set +e
           mkdir -p probe
-          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary4.txt
-          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary4.txt; sleep 2; }
-          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-home.html -w "kkia-home %{http_code} %{url_effective}\n" "https://www.riyadhairports.com/" >> probe/summary4.txt
-          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-dep.html -w "kkia-dep %{http_code} %{url_effective}\n" "https://www.riyadhairports.com/flights/departures" >> probe/summary4.txt
-          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-dep-en.html -w "kkia-dep-en %{http_code} %{url_effective}\n" "https://www.riyadhairports.com/en/flights/departures" >> probe/summary4.txt
-          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-sa.html -w "kkia-sa %{http_code} %{url_effective}\n" "https://kkia.sa/" >> probe/summary4.txt
-          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/rxair-status.html -w "rxair-status %{http_code} %{url_effective}\n" "https://www.riyadhair.com/en/flight-status" >> probe/summary4.txt
-          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/cai-air.html -w "cai-air %{http_code} %{url_effective}\n" "https://www.cairo-airport.com/en-us/Flights/Departures" >> probe/summary4.txt
+          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary5.txt
+          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary5.txt; sleep 2; }
+          curl -sS -m 30 -o /dev/null -w "https://travel-tacker.pages.dev/ %{http_code}\n" "https://travel-tacker.pages.dev/" >> probe/summary5.txt
+          curl -sS -m 30 -o /dev/null -w "https://travel-tacker.pages.dev/data/snapshot.json %{http_code}\n" "https://travel-tacker.pages.dev/data/snapshot.json" >> probe/summary5.txt
+          curl -sS -m 30 -o /dev/null -w "https://wt.nileorbit.com/ %{http_code}\n" "https://wt.nileorbit.com/" >> probe/summary5.txt
+          curl -sS -m 30 -o /dev/null -w "https://wt.nileorbit.com/data/snapshot.json %{http_code}\n" "https://wt.nileorbit.com/data/snapshot.json" >> probe/summary5.txt
+          curl -sS -m 30 "https://travel-tacker.pages.dev/data/snapshot.json" | head -c 120 >> probe/summary5.txt; echo >> probe/summary5.txt
           for f in probe/*.json probe/*.html; do
             [ -n "$AL" ] && sed -i "s/$AL/REDACTED/g" "$f"
             [ -n "$AS" ] && sed -i "s/$AS/REDACTED/g" "$f"
           done
-          cat probe/summary4.txt
+          cat probe/summary5.txt
       - name: Commit results
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
