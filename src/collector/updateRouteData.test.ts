@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Observation, RouteData } from '../domain';
+import { buildRouteView } from '../domain';
+import type { Observation, RouteData, RouteView } from '../domain';
+import { parseFidsDepartures } from '../sources/aerodatabox';
+import { parseFlights } from '../sources/aviationstack';
+import adbHecaYesterday from '../sources/fixtures/adb-heca-yesterday.json';
+import adbOerkYesterday from '../sources/fixtures/adb-oerk-yesterday.json';
+import asCaiRuh from '../sources/fixtures/as-cai-ruh.json';
+import asRuhCai from '../sources/fixtures/as-ruh-cai.json';
 import { updateRouteData } from './updateRouteData';
 
 // 21:00 in Cairo on 15 November.
@@ -67,5 +74,71 @@ describe('updateRouteData', () => {
       { flightNumber: 'F3608', scheduledDate: '2026-11-16', notOperating: true, source: 'aerodatabox', observedAt: AT },
       sched('SV310', '2026-11-16', '08:35'),
     ]);
+  });
+});
+
+describe('updateRouteData with actuals (AviationStack)', () => {
+  // The 22:30Z run: 00:30 on 16 November in Cairo.
+  const ACTUALS_RUN = new Date('2026-11-15T22:30:00Z');
+
+  it('adds runway takeoff to a day already known from a schedule, and never marks absent flights not operating', () => {
+    const schedule = [sched('SV310', '2026-11-15', '08:35', '2026-11-14T19:00:00Z'), sched('XY274', '2026-11-15', '10:10', '2026-11-14T19:00:00Z')];
+    const takeoff: Observation = {
+      flightNumber: 'SV310',
+      scheduledDate: '2026-11-15',
+      scheduledDepartureUtc: '2026-11-15T08:35:00Z',
+      runwayTakeoffUtc: '2026-11-15T09:02:00Z',
+      arrived: true,
+      source: 'aviationstack',
+      observedAt: ACTUALS_RUN.toISOString(),
+    };
+    const next = updateRouteData(route(schedule, { SV310: '2026-09-01', XY274: '2026-09-01' }), { observations: [takeoff] }, ACTUALS_RUN);
+
+    expect(next.observations).toEqual([...schedule.slice(0, 1), takeoff, schedule[1]]);
+    expect(next.observations.some((o) => o.notOperating)).toBe(false);
+  });
+
+  function history(view: RouteView, date: string): Record<string, string> {
+    const row = view.history.flatMap((w) => w.rows).find((r) => r.date === date);
+    return Object.fromEntries((row?.cells ?? []).filter((c) => c.status !== 'not-scheduled').map((c) => [c.flightNumber, `${c.status} ${c.takeoffTime ?? '-'}`]));
+  }
+
+  it('shows the recorded runway takeoffs in origin local time on top of the AeroDataBox schedule (CAI→RUH)', () => {
+    let data = route([]);
+    const adbRun = new Date('2026-11-13T19:00:00Z');
+    data = updateRouteData(data, { observations: parseFidsDepartures(adbHecaYesterday, { originIcao: 'HECA', destIcao: 'OERK', observedAt: adbRun.toISOString() }) }, adbRun);
+    data = updateRouteData(data, { observations: parseFlights(asCaiRuh, { observedAt: ACTUALS_RUN.toISOString() }) }, ACTUALS_RUN);
+    const view = buildRouteView(data, '2026-11-16');
+
+    // Flights AeroDataBox schedules but AviationStack does not list (e.g. Riyadh Air) stay unconfirmed.
+    expect(history(view, '2026-11-14')).toMatchObject({
+      RX320: 'unconfirmed -',
+      SV310: 'confirmed 11:14',
+      XY274: 'arrival-pending 13:34',
+      XY270: 'confirmed 13:57',
+      F3608: 'arrival-pending 18:09',
+      XY272: 'arrival-pending 20:29',
+      SV312: 'confirmed 20:37',
+      MS647: 'cancelled -',
+    });
+    expect(history(view, '2026-11-15')).toMatchObject({ MS651: 'cancelled -', XY270: 'arrival-pending 14:52', SV310: 'unconfirmed -' });
+  });
+
+  it('shows the recorded runway takeoffs in origin local time on top of the AeroDataBox schedule (RUH→CAI)', () => {
+    let data: RouteData = { id: 'RUH-CAI', origin: 'RUH', destination: 'CAI', originTimeZone: 'Asia/Riyadh', firstSeen: {}, observations: [] };
+    const adbRun = new Date('2026-11-13T19:00:00Z');
+    data = updateRouteData(data, { observations: parseFidsDepartures(adbOerkYesterday, { originIcao: 'OERK', destIcao: 'HECA', observedAt: adbRun.toISOString() }) }, adbRun);
+    data = updateRouteData(data, { observations: parseFlights(asRuhCai, { observedAt: ACTUALS_RUN.toISOString() }) }, ACTUALS_RUN);
+    const view = buildRouteView(data, '2026-11-16');
+
+    expect(history(view, '2026-11-14')).toMatchObject({
+      F3607: 'arrival-pending 06:25',
+      SV311: 'confirmed 08:05',
+      XY273: 'confirmed 09:32',
+      XY269: 'confirmed 11:05',
+      SV313: 'confirmed 17:13',
+      XY271: 'confirmed 17:34',
+      MS648: 'cancelled -',
+    });
   });
 });

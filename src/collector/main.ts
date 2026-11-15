@@ -1,5 +1,5 @@
 /**
- * The collector: `npm run collect [-- --fixtures <dir>] [--now <ISO instant>] [--with-fares]`.
+ * The collector: `npm run collect [-- --fixtures <dir>] [--now <ISO instant>] [--with-fares] [--with-actuals]`.
  *
  * Each run fetches, for both routes, the origin airport's departures board for
  * tomorrow (origin local), folds the route flights into `public/data/snapshot.json`
@@ -9,9 +9,12 @@
  * With `--with-fares` (the 19:00Z run) it also runs one SerpApi search per route for
  * the lowest nonstop fares; a failed search warns and keeps the previous fares.
  *
- * AeroDataBox gives schedules only. A later actual-takeoff source plugs in as
- * one more producer of `Fetched` observations per route (with takeoff/landing
- * facts and no coverage), folded in by the same `updateRouteData`.
+ * With `--with-actuals` (the 22:30Z run, 00:30 Cairo, when the previous day is
+ * complete) it also makes one AviationStack request per route for runway
+ * takeoff, landing and cancellation of about the last two days. These are
+ * observations with no coverage, folded in by the same `updateRouteData`, so
+ * they never mark a flight not operating. A failed request warns and never
+ * fails the schedule.
  */
 import { readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -20,9 +23,10 @@ import { addDays } from '../domain/time';
 import type { AirportCode, LocalTime, RouteData, RouteId } from '../domain';
 import type { Snapshot } from '../snapshot';
 import { fetchFares, parseLowestFares } from '../sources/serpapi';
+import { fetchFlights, parseFlights } from '../sources/aviationstack';
 import { FIDS_COST, SOURCE, fetchFids, parseFidsDepartures } from '../sources/aerodatabox';
 import type { FidsResponse } from '../sources/aerodatabox';
-import { maySearch, mayCall, spend, spendSearch } from './budget';
+import { mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
 import type { Usage } from './budget';
 import { updateRouteData } from './updateRouteData';
 
@@ -109,6 +113,22 @@ function fixtureFares(dir: string): FaresSearch {
   };
 }
 
+/** One AviationStack request for a route's recent flights; the raw response. */
+type ActualsFetch = (route: RouteConfig) => Promise<unknown>;
+
+/** Dry run: answers from `as-<origin>-<destination>.json`. */
+function fixtureActuals(dir: string): ActualsFetch {
+  return async (c) => {
+    const name = `as-${c.id.toLowerCase()}.json`;
+    try {
+      return JSON.parse(await readFile(join(dir, name), 'utf8')) as unknown;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new Error(`no fixture ${name} in ${dir}`);
+      throw e;
+    }
+  };
+}
+
 function emptyRoute(c: RouteConfig): RouteData {
   return { id: c.id, origin: c.origin, destination: c.destination, originTimeZone: c.originTimeZone, firstSeen: {}, observations: [] };
 }
@@ -129,7 +149,7 @@ async function writeAtomic(path: string, data: unknown, indent: number): Promise
   await rename(tmp, path);
 }
 
-function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: boolean } {
+function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: boolean; withActuals: boolean } {
   const value = (flag: string) => {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
@@ -138,7 +158,8 @@ function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: b
   if (Number.isNaN(now.getTime())) throw new Error('--now must be an ISO instant');
   const fixtures = value('--fixtures');
   const withFares = argv.includes('--with-fares');
-  return fixtures ? { fixtures, now, withFares } : { now, withFares };
+  const withActuals = argv.includes('--with-actuals');
+  return fixtures ? { fixtures, now, withFares, withActuals } : { now, withFares, withActuals };
 }
 
 async function main(): Promise<void> {
@@ -165,9 +186,19 @@ async function main(): Promise<void> {
     } else console.warn('fares skipped: SERP_API_KEY is not set');
   }
 
+  let actuals: ActualsFetch | undefined;
+  if (args.withActuals) {
+    if (args.fixtures) actuals = fixtureActuals(args.fixtures);
+    else if (process.env.AVIATIONSTACK_API_KEY) {
+      const apiKey = process.env.AVIATIONSTACK_API_KEY;
+      actuals = (c) => fetchFlights({ depIata: c.origin, arrIata: c.destination, apiKey });
+    } else console.warn('actuals skipped: AVIATIONSTACK_API_KEY is not set');
+  }
+
   let apiUnitsRemaining: number | undefined;
   let fetched = 0;
   let faresSearched = 0;
+  let actualsFetched = 0;
   const routes: RouteData[] = [];
   for (const c of ROUTES) {
     let route = snapshot.routes.find((r) => r.id === c.id) ?? emptyRoute(c);
@@ -199,9 +230,25 @@ async function main(): Promise<void> {
         }
       }
     }
+    if (actuals) {
+      // Actuals are best effort: any failure keeps what is known and never fails the schedule.
+      if (!mayFetchActuals(usage, now)) console.warn(`${c.id}: actuals skipped, AviationStack budget reached (${usage.aviationstack?.requests ?? 0} requests this month)`);
+      else {
+        // Counted when attempted: a failed request may still use one of the month's 100.
+        usage = spendActuals(usage, now);
+        actualsFetched++;
+        try {
+          const observations = parseFlights(await actuals(c), { observedAt: now.toISOString() });
+          route = updateRouteData(route, { observations }, now);
+          console.log(`${c.id}: ${observations.filter((o) => o.runwayTakeoffUtc).length} runway takeoffs over ${new Set(observations.map((o) => o.scheduledDate)).size} days`);
+        } catch (e) {
+          console.warn(`${c.id}: actuals skipped, ${e instanceof Error ? e.message : 'request failed'}`);
+        }
+      }
+    }
     routes.push(route);
   }
-  if (fetched === 0 && faresSearched === 0) {
+  if (fetched === 0 && faresSearched === 0 && actualsFetched === 0) {
     console.warn('nothing fetched; snapshot unchanged');
     return;
   }
@@ -209,7 +256,7 @@ async function main(): Promise<void> {
   const next: Snapshot = { schemaVersion: 2, generatedAt: now.toISOString(), routes };
   await writeAtomic(SNAPSHOT_PATH, next, 1);
   await writeAtomic(USAGE_PATH, usage, 2);
-  console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${usage.serpapi ? `, SerpApi ${usage.serpapi.searches} searches` : ''}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
+  console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${usage.serpapi ? `, SerpApi ${usage.serpapi.searches} searches` : ''}${usage.aviationstack ? `, AviationStack ${usage.aviationstack.requests} requests` : ''}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
 }
 
 main().catch((e: unknown) => {

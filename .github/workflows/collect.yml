@@ -22,10 +22,16 @@ jobs:
           cache: npm
       - run: npm ci
       # Fares (SerpApi, 250 searches/month free) only on the 21:00 Cairo run and manual runs.
-      - run: npm run collect -- ${{ (github.event.schedule == '0 19 * * *' || github.event_name == 'workflow_dispatch') && '--with-fares' || '' }}
+      # Actual takeoffs (AviationStack, 100 requests/month free) only on the 00:30 Cairo run, when
+      # the previous day is complete, and manual runs.
+      - run: >-
+          npm run collect --
+          ${{ (github.event.schedule == '0 19 * * *' || github.event_name == 'workflow_dispatch') && '--with-fares' || '' }}
+          ${{ (github.event.schedule == '30 22 * * *' || github.event_name == 'workflow_dispatch') && '--with-actuals' || '' }}
         env:
           RAPIDAPI_API_KEY: ${{ secrets.RAPIDAPI_API_KEY }}
           SERP_API_KEY: ${{ secrets.SERP_API_KEY }}
+          AVIATIONSTACK_API_KEY: ${{ secrets.AVIATIONSTACK_API_KEY }}
       - name: Commit snapshot
         run: |
           git config user.name 'github-actions[bot]'

@@ -41,3 +41,20 @@ export function addDays(date: LocalDate, days: number): LocalDate {
 export function weekday(date: LocalDate): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
+
+/**
+ * The UTC instant at which the wall clock in `timeZone` reads `local`
+ * (`YYYY-MM-DDTHH:MM`). In a DST gap or overlap the result is one of the
+ * nearest candidates.
+ */
+export function localToUtc(local: string, timeZone: string): UtcInstant {
+  const wall = Date.parse(`${local}:00Z`);
+  if (Number.isNaN(wall)) throw new Error(`not a local time: ${JSON.stringify(local)}`);
+  let guess = wall;
+  // The zone's offset at the guess; two rounds settle any offset change in between.
+  for (let i = 0; i < 2; i++) {
+    const shown = toLocal(new Date(guess), timeZone);
+    guess += wall - Date.parse(`${shown.date}T${shown.time}:00Z`);
+  }
+  return `${new Date(guess).toISOString().slice(0, 16)}:00Z`;
+}
