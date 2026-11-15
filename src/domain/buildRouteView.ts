@@ -1,0 +1,173 @@
+import { addDays, toLocal, weekday } from './time';
+import type {
+  AirlineCode,
+  Footnote,
+  HistoryCell,
+  HistoryWeek,
+  LocalDate,
+  Observation,
+  OperationStatus,
+  RouteData,
+  RouteView,
+  ScheduleRow,
+  Streak,
+} from './types';
+
+/** Number of operation days (ending yesterday) shown in the history. */
+const HISTORY_DAYS = 16;
+
+/** Statuses where both takeoff and arrival are confirmed with no diversion: they extend a streak. */
+const DIRECT: ReadonlySet<OperationStatus> = new Set(['confirmed', 'arrived-no-takeoff-time']);
+
+function statusOf(o: Observation | undefined, scheduled: boolean): OperationStatus {
+  if (!o) return scheduled ? 'unconfirmed' : 'not-scheduled';
+  if (o.diverted) return 'diverted';
+  if (o.runwayTakeoffUtc) return o.arrived ? 'confirmed' : 'arrival-pending';
+  if (o.arrived) return 'arrived-no-takeoff-time';
+  if (o.cancelled) return 'cancelled';
+  return 'unconfirmed';
+}
+
+/**
+ * Folds every observation of one operation day into one: fields are taken from
+ * the latest `observedAt` that states them, so a source that says nothing about
+ * a field (e.g. a later schedule-only fetch) never erases a known takeoff, and
+ * a confirmed landing is never withdrawn.
+ */
+function mergeObservations(observations: Observation[]): Map<string, Observation> {
+  const sorted = [...observations].sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
+  const merged = new Map<string, Observation>();
+  for (const o of sorted) {
+    const key = `${o.flightNumber}|${o.scheduledDate}`;
+    const prev = merged.get(key);
+    const next: Observation = { ...prev, ...o };
+    for (const k of Object.keys(o) as (keyof Observation)[]) if (o[k] === undefined && prev) Object.assign(next, { [k]: prev[k] });
+    // A confirmed landing is final: it cannot be withdrawn, and the flight was not cancelled.
+    if (prev?.arrived) {
+      next.arrived = true;
+      next.cancelled = false;
+    }
+    merged.set(key, next);
+  }
+  return merged;
+}
+
+function airlineOf(flightNumber: string): AirlineCode {
+  return flightNumber.slice(0, 2) as AirlineCode;
+}
+
+export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
+  const tz = input.originTimeZone;
+  const byKey = mergeObservations(input.observations);
+
+  const tomorrow = addDays(today, 1);
+
+  const operation = (flightNumber: string, date: LocalDate) => {
+    const o = byKey.get(`${flightNumber}|${date}`);
+    const firstSeen = input.firstSeen[flightNumber];
+    const scheduled = firstSeen === undefined || date >= firstSeen;
+    return { o, status: statusOf(o, scheduled) };
+  };
+
+  /**
+   * Consecutive direct operations ending at the latest completed operation day:
+   * yesterday, or earlier while recent days still await arrival confirmation.
+   */
+  const streakOf = (flightNumber: string): Streak => {
+    let days = 0;
+    let date = addDays(today, -1);
+    while (operation(flightNumber, date).status === 'arrival-pending') date = addDays(date, -1);
+    while (DIRECT.has(operation(flightNumber, date).status)) {
+      days++;
+      date = addDays(date, -1);
+    }
+    return days ? { days, since: addDays(date, 1) } : { days };
+  };
+
+  const schedule = [...byKey.values()]
+    .filter((o) => o.scheduledDate === tomorrow)
+    .sort(
+      (a, b) =>
+        (a.scheduledDepartureUtc ? Date.parse(a.scheduledDepartureUtc) : Infinity) -
+          (b.scheduledDepartureUtc ? Date.parse(b.scheduledDepartureUtc) : Infinity) ||
+        a.flightNumber.localeCompare(b.flightNumber),
+    )
+    .map((o): ScheduleRow => {
+      const row: ScheduleRow = {
+        flightNumber: o.flightNumber,
+        airline: airlineOf(o.flightNumber),
+        isNew: input.firstSeen[o.flightNumber] === today,
+        streak: streakOf(o.flightNumber),
+      };
+      if (o.scheduledDepartureUtc) row.scheduledDeparture = toLocal(o.scheduledDepartureUtc, tz).time;
+      return row;
+    });
+
+  const from = addDays(today, -HISTORY_DAYS);
+  const to = addDays(today, -1);
+  const flights = [
+    ...new Set([
+      ...schedule.map((r) => r.flightNumber),
+      ...[...byKey.values()]
+        .filter((o) => o.scheduledDate >= from && o.scheduledDate <= to)
+        .map((o) => o.flightNumber)
+        .sort(),
+    ]),
+  ];
+  const footnotes: Footnote[] = [];
+  const history: HistoryWeek[] = [];
+  let week: HistoryWeek | undefined;
+  for (let date = to; date >= from; date = addDays(date, -1)) {
+    if (!week || weekday(date) === 6) {
+      week = { from: date, to: date, rows: [] };
+      history.push(week);
+    }
+    week.from = date;
+    const cells = flights.map((flightNumber): HistoryCell => {
+      const { o, status } = operation(flightNumber, date);
+      const cell: HistoryCell = { flightNumber, status };
+      if (o?.runwayTakeoffUtc) {
+        const takeoff = toLocal(o.runwayTakeoffUtc, tz);
+        cell.takeoffTime = takeoff.time;
+        if (takeoff.date > date) {
+          cell.footnote = '*';
+          footnotes.push({
+            marker: '*',
+            kind: 'takeoff-after-midnight',
+            flightNumber,
+            scheduledDate: date,
+            takeoffDate: takeoff.date,
+            takeoffTime: takeoff.time,
+          });
+        }
+      }
+      if (o && cell.status === 'diverted') {
+        cell.footnote = '†';
+        footnotes.push({
+          marker: '†',
+          kind: 'diverted',
+          flightNumber,
+          scheduledDate: date,
+          ...(o.divertedTo !== undefined && { divertedTo: o.divertedTo }),
+          arrived: o.arrived === true,
+        });
+      }
+      return cell;
+    });
+    week.rows.push({ date, cells });
+  }
+
+  return {
+    id: input.id,
+    origin: input.origin,
+    destination: input.destination,
+    originTimeZone: tz,
+    today,
+    tomorrow,
+    schedule,
+    historyFlights: flights,
+    history,
+    range: { from, to },
+    footnotes,
+  };
+}

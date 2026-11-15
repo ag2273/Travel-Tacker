@@ -1,23 +1,13 @@
-export type AirportCode = 'CAI' | 'RUH';
+import type { RouteData } from './domain';
 
-export interface ScheduledFlight {
-  flightNumber: string;
-  airline: string;
-  /** HH:MM, origin local time */
-  scheduledDepartureLocal: string;
-}
-
-export interface RouteSnapshot {
-  id: 'CAI-RUH' | 'RUH-CAI';
-  origin: AirportCode;
-  destination: AirportCode;
-  originTimeZone: string;
-  schedule: ScheduledFlight[];
-}
-
+/**
+ * The file the collector writes and the PWA reads (`public/data/snapshot.json`).
+ * Each route holds the raw observations; the page derives its view at load time
+ * with `buildRouteView(route, today)`.
+ */
 export interface Snapshot {
-  schemaVersion: 1;
+  schemaVersion: 2;
   /** ISO 8601 */
   generatedAt: string;
-  routes: RouteSnapshot[];
+  routes: RouteData[];
 }

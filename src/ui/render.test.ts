@@ -4,16 +4,22 @@ import type { Snapshot } from '../snapshot';
 import { renderApp } from './render';
 
 describe('renderApp', () => {
-  it('renders both routes with headings and flight numbers', () => {
+  it('renders both routes with schedule, runway takeoff history, legend and footnotes', () => {
     const root = document.createElement('div');
-    renderApp(root, fixture as Snapshot);
+    renderApp(root, fixture as unknown as Snapshot, new Date('2026-11-15T06:00:00Z'));
 
     const text = root.textContent ?? '';
     expect(text).toContain('القاهرة إلى الرياض');
     expect(text).toContain('الرياض إلى القاهرة');
-    expect(text).toContain('CAI → RUH');
-    expect(text).toContain('RUH → CAI');
     expect(text).toContain('SV310');
-    expect(text).toContain('XY271');
+    expect(text).toContain('مضافة اليوم');
+    expect(text).toContain('غير مؤكَّد');
+    expect(text).toContain('الإقلاع الفعلي من المدرج');
+    expect(text).toContain('من ٣٠ أكتوبر إلى ١٤ نوفمبر');
+    expect(text).toContain('من ٨ إلى ١٤ نوفمبر');
+    expect(text).toContain('11:14');
+    expect(text).toContain('حالات السجل');
+    expect(text).toContain('* رحلة XY270 ليوم ٧ نوفمبر أقلعت فجر ٨ نوفمبر.');
+    expect(text).toContain('† رحلة SV310 ليوم ٩ نوفمبر حُوِّلت للمدينة ثم وصلت الرياض.');
   });
 });
