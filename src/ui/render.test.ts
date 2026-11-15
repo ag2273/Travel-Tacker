@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../public/data/snapshot.json';
+import fixture from '../fixtures/demo-snapshot.json';
 import type { Snapshot } from '../snapshot';
 import { renderApp } from './render';
 
