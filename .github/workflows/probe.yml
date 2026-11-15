@@ -1,0 +1,58 @@
+# One-off: capture real API responses as test fixtures for T3/T4/T5.
+# Runs on push to probe/** branches only. Never prints secrets.
+name: probe
+on:
+  push:
+    branches: ['probe/**']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Call APIs
+        env:
+          RAPIDAPI_API_KEY: ${{ secrets.RAPIDAPI_API_KEY }}
+          SERP_API_KEY: ${{ secrets.SERP_API_KEY }}
+          OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
+          OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLUENT_SECRET }}
+        run: |
+          set +e
+          mkdir -p probe
+          H=aerodatabox.p.rapidapi.com
+          Y=$(TZ=Africa/Cairo date -d yesterday +%F)
+          T=$(TZ=Africa/Cairo date -d tomorrow +%F)
+          echo "secrets present: rapid=${RAPIDAPI_API_KEY:+yes} serp=${SERP_API_KEY:+yes} osid=${OPENSKY_CLIENT_ID:+yes} ossec=${OPENSKY_CLIENT_SECRET:+yes}" > probe/summary.txt
+          adb() { curl -sS -D "probe/$1.headers" -o "probe/$1.json" -w "$1 %{http_code}\n" -H "X-RapidAPI-Key: $RAPIDAPI_API_KEY" -H "X-RapidAPI-Host: $H" "https://$H$2" >> probe/summary.txt; }
+          Q='withLeg=true&direction=Departure&withCancelled=true&withCodeshared=false&withCargo=false&withPrivate=false&withLocation=false'
+          adb adb-heca-yesterday "/flights/airports/icao/HECA/${Y}T08:00/${Y}T20:00?$Q"
+          adb adb-oerk-yesterday "/flights/airports/icao/OERK/${Y}T06:00/${Y}T18:00?$Q"
+          adb adb-heca-tomorrow "/flights/airports/icao/HECA/${T}T08:00/${T}T20:00?$Q"
+          adb adb-sv310-yesterday "/flights/number/SV310/${Y}?withAircraftImage=false&withLocation=false"
+          # strip any echoed auth headers just in case
+          sed -i '/^x-rapidapi-key/Id' probe/*.headers
+          # SerpApi Google Flights, one-way economy, tomorrow
+          curl -sS -o probe/serp-cai-ruh.json -w "serp %{http_code}\n" "https://serpapi.com/search.json?engine=google_flights&departure_id=CAI&arrival_id=RUH&outbound_date=${T}&type=2&travel_class=1&currency=SAR&hl=en&api_key=${SERP_API_KEY}" >> probe/summary.txt
+          python3 - <<'PY'
+          import json
+          p='probe/serp-cai-ruh.json'
+          try:
+            d=json.load(open(p)); d.get('search_metadata',{}).pop('json_endpoint',None); d.get('search_metadata',{}).pop('raw_html_file',None); d.pop('search_parameters',None) if False else None
+            s=json.dumps(d); 
+            import os; k=os.environ.get('SERP_API_KEY','')
+            if k: s=s.replace(k,'REDACTED')
+            open(p,'w').write(s)
+          except Exception as e: print(e)
+          PY
+          # OpenSky
+          TOK=$(curl -sS -X POST https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token -d grant_type=client_credentials -d client_id="$OPENSKY_CLIENT_ID" -d client_secret="$OPENSKY_CLIENT_SECRET" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')
+          echo "opensky token: ${TOK:+ok}" >> probe/summary.txt
+          B=$(date -u -d "2 days ago 00:00" +%s); E=$(date -u -d "yesterday 00:00" +%s)
+          for A in HECA OERK; do curl -sS -D probe/os-$A.headers -o probe/os-$A.json -w "os-$A %{http_code}\n" -H "Authorization: Bearer $TOK" "https://opensky-network.org/api/flights/departure?airport=$A&begin=$B&end=$E" >> probe/summary.txt; done
+          sed -i '/^authorization/Id' probe/*.headers
+          cat probe/summary.txt
+      - name: Commit results
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add probe && git commit -m "probe results" && git push
