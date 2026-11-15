@@ -1,0 +1,8 @@
+secrets present: airlabs=yes aviationstack=yes
+al-rx320 200
+al-rx332 200
+al-sm461 200
+al-e5410 200
+al-rx331 200
+al-sm462 200
+al-e5411 200
