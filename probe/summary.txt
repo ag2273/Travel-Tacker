@@ -1,5 +1,5 @@
 secrets present: rapid=yes serp=yes osid=yes ossec=yes
-adb-heca-yesterday 403
-adb-oerk-yesterday 403
-adb-heca-tomorrow 403
-adb-sv310-yesterday 403
+adb-heca-yesterday 200
+adb-oerk-yesterday 200
+adb-heca-tomorrow 200
+adb-sv310-yesterday 200

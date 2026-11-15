@@ -1,12 +1,32 @@
-HTTP/2 403 
-date: Sun, 15 Nov 2026 21:44:16 GMT
-content-type: application/json
+HTTP/2 200 
+date: Sun, 15 Nov 2026 21:49:00 GMT
+content-type: application/json; charset=utf-8
 vary: Accept-Encoding
+cache-control: private,max-age=60
+server-timing: total;dur=124.0
+cf-cache-status: BYPASS
+cf-ray: a5b1769cabaa72a7-EWR
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=T%2FWe9wLi0luv1m4M1dLhbyaCZYniYQDPghRITaW%2Fe0bxzXxJvvVXrfJa53rqamm%2F2xp3Wf6ccW0Qv1iDgOHfQa1FjCvnAgFQJ9mH8P4p3HU%2Ffoi8mcrCS0sw3E9WTd08fIociYRj"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+x-robots-tag: none
+x-tier: Tier 2
+strict-transport-security: max-age=2592000; preload
+vary: Accept, Accept-Language, Accept-Encoding
+alt-svc: h3=":443"; ma=86400
+x-content-type-options: nosniff
+x-ratelimit-api-units-limit: 400
+x-ratelimit-api-units-remaining: 396
+x-ratelimit-api-units-reset: 2589625
+x-ratelimit-requests-limit: 1600
+x-ratelimit-requests-remaining: 1598
+x-ratelimit-requests-reset: 2589625
+x-ratelimit-rapid-free-plans-hard-limit-limit: 500000
+x-ratelimit-rapid-free-plans-hard-limit-remaining: 499998
+x-ratelimit-rapid-free-plans-hard-limit-reset: 2589625
+server: RapidAPI-0.0.63
 x-rapidapi-version: 0.0.63
 x-rapidapi-region: AWS - us-east-1
-x-rapidapi-request-id: 8baa91e6e2ba8074d83b645916cb73f10e77d7042b025bd57747d0a1aaa0f877
-x-rapidapi-proxy-response: true
-server: RapidAPI-0.0.63
+x-rapidapi-request-id: a2992aa4f59e325d99b82e205bfd14c55d881396a626c8aac9f979641ff9dcad
 x-content-type-options: nosniff
 x-frame-options: DENY
 referrer-policy: strict-origin-when-cross-origin
