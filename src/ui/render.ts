@@ -103,7 +103,7 @@ function streakCell(streak: Streak): HTMLTableCellElement {
 function scheduleRow(r: ScheduleRow): HTMLTableRowElement {
   const tr = el('tr');
   const flight = th('', 'row', 'flight');
-  flight.append(ltr(r.flightNumber, 'flight-number'), el('span', t.airline[r.airline], 'airline'));
+  flight.append(ltr(r.flightNumber, 'flight-number'), el('span', t.airline[r.airline] ?? r.airlineName ?? r.airline, 'airline'));
   if (r.isNew) flight.append(el('span', t.addedToday, 'badge'));
   const dep = el('td', undefined, 'time');
   dep.append(r.scheduledDeparture ? ltr(r.scheduledDeparture, 'ltr strong') : el('span', t.notConfirmed, 'muted'));

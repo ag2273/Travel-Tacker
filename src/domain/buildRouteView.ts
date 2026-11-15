@@ -25,6 +25,7 @@ function statusOf(o: Observation | undefined, scheduled: boolean): OperationStat
   if (o.runwayTakeoffUtc) return o.arrived ? 'confirmed' : 'arrival-pending';
   if (o.arrived) return 'arrived-no-takeoff-time';
   if (o.cancelled) return 'cancelled';
+  if (o.notOperating) return 'not-scheduled';
   return 'unconfirmed';
 }
 
@@ -42,6 +43,8 @@ function mergeObservations(observations: Observation[]): Map<string, Observation
     const prev = merged.get(key);
     const next: Observation = { ...prev, ...o };
     for (const k of Object.keys(o) as (keyof Observation)[]) if (o[k] === undefined && prev) Object.assign(next, { [k]: prev[k] });
+    // A later schedule that lists the flight withdraws an earlier "not operating".
+    if (o.scheduledDepartureUtc && o.notOperating === undefined) delete next.notOperating;
     // A confirmed landing is final: it cannot be withdrawn, and the flight was not cancelled.
     if (prev?.arrived) {
       next.arrived = true;
@@ -53,7 +56,7 @@ function mergeObservations(observations: Observation[]): Map<string, Observation
 }
 
 function airlineOf(flightNumber: string): AirlineCode {
-  return flightNumber.slice(0, 2) as AirlineCode;
+  return flightNumber.slice(0, 2);
 }
 
 export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
@@ -74,18 +77,27 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
    * yesterday, or earlier while recent days still await arrival confirmation.
    */
   const streakOf = (flightNumber: string): Streak => {
+    // A day the flight does not operate is skipped anywhere: it neither counts nor resets.
+    const skipped = (date: LocalDate, pending: boolean): boolean => {
+      const { o, status } = operation(flightNumber, date);
+      return (status === 'not-scheduled' && o?.notOperating === true) || (pending && status === 'arrival-pending');
+    };
     let days = 0;
+    let since: LocalDate | undefined;
     let date = addDays(today, -1);
-    while (operation(flightNumber, date).status === 'arrival-pending') date = addDays(date, -1);
-    while (DIRECT.has(operation(flightNumber, date).status)) {
-      days++;
+    while (skipped(date, true)) date = addDays(date, -1);
+    for (;;) {
+      if (DIRECT.has(operation(flightNumber, date).status)) {
+        days++;
+        since = date;
+      } else if (!skipped(date, false)) break;
       date = addDays(date, -1);
     }
-    return days ? { days, since: addDays(date, 1) } : { days };
+    return since ? { days, since } : { days };
   };
 
   const schedule = [...byKey.values()]
-    .filter((o) => o.scheduledDate === tomorrow)
+    .filter((o) => o.scheduledDate === tomorrow && !o.notOperating)
     .sort(
       (a, b) =>
         (a.scheduledDepartureUtc ? Date.parse(a.scheduledDepartureUtc) : Infinity) -
@@ -99,6 +111,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
         isNew: input.firstSeen[o.flightNumber] === today,
         streak: streakOf(o.flightNumber),
       };
+      if (o.airlineName) row.airlineName = o.airlineName;
       if (o.scheduledDepartureUtc) row.scheduledDeparture = toLocal(o.scheduledDepartureUtc, tz).time;
       return row;
     });

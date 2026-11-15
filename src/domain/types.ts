@@ -1,7 +1,8 @@
 /** One direction of travel. */
 export type RouteId = 'CAI-RUH' | 'RUH-CAI';
 export type AirportCode = 'CAI' | 'RUH';
-export type AirlineCode = 'SV' | 'XY' | 'F3';
+/** IATA airline designator, the flight number's prefix (e.g. `SV`, `XY`, `F3`, `MS`). */
+export type AirlineCode = string;
 
 /** A calendar date at the origin airport, `YYYY-MM-DD`. */
 export type LocalDate = string;
@@ -27,7 +28,14 @@ export interface Observation {
   diverted?: boolean;
   /** Free text, e.g. "المدينة". */
   divertedTo?: string;
-  /** e.g. "aerodatabox", "opensky". */
+  /**
+   * True when the source's schedule covered the flight's usual departure window
+   * on this date and did not list it: the flight does not operate that day.
+   */
+  notOperating?: boolean;
+  /** Operating airline as the source names it, e.g. "Nile Air"; shown when the code has no translation. */
+  airlineName?: string;
+  /** e.g. "aerodatabox". */
   source: string;
   observedAt: UtcInstant;
 }
@@ -83,6 +91,8 @@ export interface Streak {
 export interface ScheduleRow {
   flightNumber: string;
   airline: AirlineCode;
+  /** The source's airline name, for codes the UI has no name for. */
+  airlineName?: string;
   /** Absent when tomorrow's departure time is not known yet. */
   scheduledDeparture?: LocalTime;
   /** First seen today ("مضافة اليوم"). */

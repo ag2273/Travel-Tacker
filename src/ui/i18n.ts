@@ -7,7 +7,8 @@ export interface Strings {
   locale: string;
   monthStyle: 'long' | 'short';
   city: { CAI: string; RUH: string };
-  airline: Record<AirlineCode, string>;
+  /** Known airlines; other codes fall back to the source's name. */
+  airline: Partial<Record<AirlineCode, string>>;
   legend: Partial<Record<OperationStatus, string>>;
   route: (origin: string, destination: string) => string;
   updated: (when: string) => string;
@@ -44,7 +45,16 @@ const ar: Strings = {
   locale: 'ar-EG',
   monthStyle: 'long',
   city: { CAI: 'القاهرة', RUH: 'الرياض' },
-  airline: { SV: 'السعودية', XY: 'طيران ناس', F3: 'طيران أديل' },
+  airline: {
+    SV: 'السعودية',
+    XY: 'طيران ناس',
+    F3: 'طيران أديل',
+    MS: 'مصر للطيران',
+    NP: 'النيل للطيران',
+    RX: 'طيران الرياض',
+    SM: 'إير كايرو',
+    E5: 'العربية للطيران مصر',
+  },
   legend: {
     unconfirmed: 'بيانات غير موثّقة',
     'not-scheduled': 'غير مجدولة',
@@ -85,7 +95,16 @@ const en: Strings = {
   locale: 'en-GB',
   monthStyle: 'short',
   city: { CAI: 'Cairo', RUH: 'Riyadh' },
-  airline: { SV: 'Saudia', XY: 'flynas', F3: 'flyadeal' },
+  airline: {
+    SV: 'Saudia',
+    XY: 'flynas',
+    F3: 'flyadeal',
+    MS: 'EgyptAir',
+    NP: 'Nile Air',
+    RX: 'Riyadh Air',
+    SM: 'Air Cairo',
+    E5: 'Air Arabia Egypt',
+  },
   legend: {
     unconfirmed: 'unconfirmed data',
     'not-scheduled': 'not scheduled',
