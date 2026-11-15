@@ -109,6 +109,11 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
   const trackedFlights = new Set(inWindow.filter(isActual).map((o) => o.flightNumber));
   const isTracked = (flightNumber: string) => !routeHasActuals || trackedFlights.has(flightNumber);
 
+  // The day tracking began: every flight seen then is part of the baseline, not "new".
+  const trackingStart = Object.values(input.firstSeen).sort()[0];
+  const isNew = (flightNumber: string) =>
+    input.firstSeen[flightNumber] === today && trackingStart !== undefined && trackingStart < today;
+
   const schedule = [...byKey.values()]
     .filter((o) => o.scheduledDate === tomorrow && !o.notOperating)
     .sort(
@@ -121,7 +126,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
       const row: ScheduleRow = {
         flightNumber: o.flightNumber,
         airline: airlineOf(o.flightNumber),
-        isNew: input.firstSeen[o.flightNumber] === today,
+        isNew: isNew(o.flightNumber),
         streak: streakOf(o.flightNumber),
         tracked: isTracked(o.flightNumber),
       };

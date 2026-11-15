@@ -226,6 +226,19 @@ describe('buildRouteView schedule', () => {
       ['F3610', true],
     ]);
   });
+  it('flags nothing as new on the first day of tracking', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          obs({ flightNumber: 'F3610', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T16:20:00Z' }),
+          obs({ flightNumber: 'SV310', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T08:35:00Z' }),
+        ],
+        { F3610: TODAY, SV310: TODAY, XY270: TODAY, XY274: TODAY },
+      ),
+      TODAY,
+    );
+    expect(view.schedule.map((r) => r.isNew)).toEqual([false, false]);
+  });
 });
 
 /** Confirmed operation days for `flightNumber` on each listed day of November 2026, taking off 09:00Z. */

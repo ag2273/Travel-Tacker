@@ -21,6 +21,7 @@
 - **Untracked flight**: a flight with no observation from any *actuals* source (any source other than `aerodatabox`, today `aviationstack`) in the history window plus tomorrow, i.e. no runway takeoff, arrival or cancellation fact from such a source. Its history column is hidden and its streak reads "No tracking data" instead of "—". When the route has no actuals observations at all, nothing is untracked.
 - **History**: the 16 operation days before today, in Sunday-to-Saturday weeks, newest first.
 - **New flight**: a flight first seen today ("مضافة اليوم").
+  On the first day of tracking (when every flight is first seen) nothing counts as new.
 - **Lowest fare**: the cheapest one-way economy fare per airline for the next travel date, in SAR.
 - **Snapshot**: a JSON file the collector writes and the PWA reads. There is no database.
 - **Collector**: the scheduled GitHub Actions job that fetches data and commits snapshots. Each run fetches tomorrow's departures (origin local) at both airports; the 21:00 Cairo run also fetches fares, and the 00:30 Cairo run also fetches the actual times of the last two days.
