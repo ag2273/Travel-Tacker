@@ -56,6 +56,9 @@ function mergeObservations(observations: Observation[]): Map<string, Observation
   return merged;
 }
 
+/** The one source that only supplies schedules; every other source reports actual operations. */
+const SCHEDULE_ONLY_SOURCE = 'aerodatabox';
+
 function airlineOf(flightNumber: string): AirlineCode {
   return flightNumber.slice(0, 2);
 }
@@ -97,6 +100,15 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     return since ? { days, since } : { days };
   };
 
+  // Untracked: no takeoff, arrival or cancellation fact from an actuals source in the window plus tomorrow.
+  const windowFrom = addDays(today, -HISTORY_DAYS);
+  const isActual = (o: Observation) =>
+    o.source !== SCHEDULE_ONLY_SOURCE && (o.runwayTakeoffUtc !== undefined || o.arrived === true || o.cancelled === true);
+  const inWindow = input.observations.filter((o) => o.scheduledDate >= windowFrom && o.scheduledDate <= tomorrow);
+  const routeHasActuals = inWindow.some(isActual);
+  const trackedFlights = new Set(inWindow.filter(isActual).map((o) => o.flightNumber));
+  const isTracked = (flightNumber: string) => !routeHasActuals || trackedFlights.has(flightNumber);
+
   const schedule = [...byKey.values()]
     .filter((o) => o.scheduledDate === tomorrow && !o.notOperating)
     .sort(
@@ -111,6 +123,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
         airline: airlineOf(o.flightNumber),
         isNew: input.firstSeen[o.flightNumber] === today,
         streak: streakOf(o.flightNumber),
+        tracked: isTracked(o.flightNumber),
       };
       if (o.airlineName) row.airlineName = o.airlineName;
       if (o.scheduledDepartureUtc) row.scheduledDeparture = toLocal(o.scheduledDepartureUtc, tz).time;
@@ -138,7 +151,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
         .map((o) => o.flightNumber)
         .sort(),
     ]),
-  ];
+  ].filter(isTracked);
   const footnotes: Footnote[] = [];
   const history: HistoryWeek[] = [];
   let week: HistoryWeek | undefined;
@@ -195,5 +208,6 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     history,
     range: { from, to },
     footnotes,
+    untrackedFlights: schedule.filter((r) => !r.tracked).map((r) => r.flightNumber),
   };
 }

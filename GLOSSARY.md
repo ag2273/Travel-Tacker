@@ -18,6 +18,7 @@
   - `not-scheduled`: before the flight was first seen, or a day it is not operating.
 - **Direct operation**: an operation day with status `confirmed` or `arrived-no-takeoff-time` (both airports confirmed, no diversion).
 - **Streak**: the number of consecutive direct operations ending at the latest completed operation day: yesterday, or earlier while the most recent days are still `arrival-pending` (those neither count nor reset). Days the flight is not operating are skipped wherever they fall. Any other status resets it. Shown as "تشغيل مباشر متتالٍ" with its start date.
+- **Untracked flight**: a flight with no observation from any *actuals* source (any source other than `aerodatabox`, today `aviationstack`) in the history window plus tomorrow, i.e. no runway takeoff, arrival or cancellation fact from such a source. Its history column is hidden and its streak reads "No tracking data" instead of "—". When the route has no actuals observations at all, nothing is untracked.
 - **History**: the 16 operation days before today, in Sunday-to-Saturday weeks, newest first.
 - **New flight**: a flight first seen today ("مضافة اليوم").
 - **Lowest fare**: the cheapest one-way economy fare per airline for the next travel date, in SAR.

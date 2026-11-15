@@ -30,6 +30,9 @@ describe('renderApp', () => {
     expect(root.querySelector('[data-route="RUH-CAI"] [data-slot="fares"]')?.textContent).toContain('غير مؤكَّد');
     expect(text).toContain('* رحلة XY270 ليوم ٧ نوفمبر أقلعت فجر ٨ نوفمبر.');
     expect(text).toContain('† رحلة SV310 ليوم ٩ نوفمبر حُوِّلت للمدينة ثم وصلت الرياض.');
+    expect(text).toContain('لا توجد بيانات تتبّع');
+    expect(text).toContain('رحلات بدون بيانات تتبّع: RX320');
+    expect(root.querySelector('[data-route="CAI-RUH"] .history-table')?.textContent).not.toContain('RX320');
   });
 
   it('renders the English view when lang is en', () => {
@@ -52,6 +55,8 @@ describe('renderApp', () => {
     expect(legend).toContain('×cancellation confirmed');
     expect(text).toContain('* Flight XY270 of 7 Nov took off early on 8 Nov.');
     expect(text).toContain('† Flight SV310 of 9 Nov was diverted to Medina, then reached Riyadh.');
+    expect(text).toContain('No tracking data');
+    expect(text).toContain('Flights without tracking data: RX320');
     expect(text).not.toMatch(/[\u0600-\u06FF]/);
   });
 });

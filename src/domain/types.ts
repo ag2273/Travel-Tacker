@@ -112,6 +112,8 @@ export interface ScheduleRow {
   /** First seen today ("مضافة اليوم"). */
   isNew: boolean;
   streak: Streak;
+  /** False for an untracked flight: no actuals source reported it (see GLOSSARY). */
+  tracked: boolean;
 }
 
 /** One airline's card in the fares section; unpriced when tomorrow's schedule lists it but no fare was found. */
@@ -159,4 +161,6 @@ export interface RouteView {
   history: HistoryWeek[];
   range: { from: LocalDate; to: LocalDate };
   footnotes: Footnote[];
+  /** Scheduled flights without tracking data, in schedule order. */
+  untrackedFlights: string[];
 }

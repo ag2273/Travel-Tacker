@@ -32,6 +32,8 @@ export interface Strings {
   historyCaption: (range: string) => string;
   colDay: string;
   legendTitle: string;
+  noTrackingData: string;
+  untrackedFlights: (flights: string[]) => string;
   takeoffAfterMidnight: (marker: string, flight: string, scheduled: string, takeoff: string, early: boolean) => string;
   diverted: (marker: string, flight: string, scheduled: string, place: string | undefined, arrivedAt: string | null) => string;
   note: string;
@@ -89,6 +91,8 @@ const ar: Strings = {
   historyCaption: (r) => `سجل الإقلاع ${r}`,
   colDay: 'اليوم',
   legendTitle: 'حالات السجل',
+  noTrackingData: 'لا توجد بيانات تتبّع',
+  untrackedFlights: (f) => `رحلات بدون بيانات تتبّع: ${f.join('، ')}`,
   takeoffAfterMidnight: (m, f, s, t, early) => `${m} رحلة ${f} ليوم ${s} أقلعت ${early ? 'فجر' : 'يوم'} ${t}.`,
   diverted: (m, f, s, place, arrived) =>
     `${m} رحلة ${f} ليوم ${s} ${arDivertedPhrase(place)}${arrived ? ` ثم وصلت ${arrived}` : ''}.`,
@@ -142,6 +146,8 @@ const en: Strings = {
   historyCaption: (r) => `Takeoff history ${r}`,
   colDay: 'Day',
   legendTitle: 'History key',
+  noTrackingData: 'No tracking data',
+  untrackedFlights: (f) => `Flights without tracking data: ${f.join(', ')}`,
   takeoffAfterMidnight: (m, f, s, t) => `${m} Flight ${f} of ${s} took off early on ${t}.`,
   diverted: (m, f, s, place, arrived) => {
     const where = place ? `diverted to ${EN_PLACES[place] ?? place}` : 'diverted';
