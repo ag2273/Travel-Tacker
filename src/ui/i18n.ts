@@ -14,6 +14,11 @@ export interface Strings {
   updated: (when: string) => string;
   tomorrowSchedule: string;
   noFlights: string;
+  faresTitle: string;
+  fareFrom: (price: string) => string;
+  fareChecked: (time: string) => string;
+  /** Formats a SAR amount in this language's digits. */
+  price: (n: number) => string;
   colFlight: string;
   colDeparture: string;
   colStreak: string;
@@ -66,6 +71,10 @@ const ar: Strings = {
   updated: (w) => `تحديث ${w}`,
   tomorrowSchedule: 'مواعيد الغد',
   noFlights: 'لا توجد رحلات مجدولة',
+  faresTitle: 'أسعار الذهاب الاقتصادي بالريال السعودي',
+  fareFrom: (p) => `من ${p}`,
+  fareChecked: (t) => `آخر رصد ${t}`,
+  price: (n) => num.format(n),
   colFlight: 'الرحلة',
   colDeparture: 'الإقلاع المجدول',
   colStreak: 'تشغيل مباشر متتالٍ',
@@ -116,6 +125,10 @@ const en: Strings = {
   updated: (w) => `Updated ${w}`,
   tomorrowSchedule: "Tomorrow's schedule",
   noFlights: 'No scheduled flights',
+  faresTitle: 'Lowest one-way economy fares (SAR)',
+  fareFrom: (p) => `from ${p}`,
+  fareChecked: (t) => `checked ${t}`,
+  price: (n) => new Intl.NumberFormat('en-GB').format(n),
   colFlight: 'Flight',
   colDeparture: 'Scheduled departure',
   colStreak: 'Consecutive direct operation',

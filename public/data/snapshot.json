@@ -892,6 +892,36 @@
      "scheduledDepartureUtc": "2026-11-16T17:55:00Z",
      "observedAt": "2026-11-15T05:30:00Z"
     }
+   ],
+   "fares": [
+    {
+     "airline": "NP",
+     "airlineName": "Nile Air",
+     "lowestPriceSar": 799,
+     "travelDate": "2026-11-16",
+     "checkedAt": "2026-11-15T21:30:00Z"
+    },
+    {
+     "airline": "XY",
+     "airlineName": "Flynas",
+     "lowestPriceSar": 879,
+     "travelDate": "2026-11-16",
+     "checkedAt": "2026-11-15T21:30:00Z"
+    },
+    {
+     "airline": "F3",
+     "airlineName": "flyadeal",
+     "lowestPriceSar": 939,
+     "travelDate": "2026-11-16",
+     "checkedAt": "2026-11-15T21:30:00Z"
+    },
+    {
+     "airline": "SV",
+     "airlineName": "Saudia",
+     "lowestPriceSar": 1682,
+     "travelDate": "2026-11-16",
+     "checkedAt": "2026-11-15T21:30:00Z"
+    }
    ]
   },
   {

@@ -1,6 +1,7 @@
 import { addDays, toLocal, weekday } from './time';
 import type {
   AirlineCode,
+  FareRow,
   Footnote,
   HistoryCell,
   HistoryWeek,
@@ -116,6 +117,17 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
       return row;
     });
 
+  const priced = (input.fares ?? [])
+    .filter((f) => f.travelDate === tomorrow)
+    .sort((a, b) => a.lowestPriceSar - b.lowestPriceSar || a.airline.localeCompare(b.airline))
+    .map((f): FareRow => ({ airline: f.airline, airlineName: f.airlineName, lowestPriceSar: f.lowestPriceSar, checkedAt: f.checkedAt }));
+  const unpriced = new Map<AirlineCode, FareRow>();
+  for (const r of schedule) {
+    if (priced.some((f) => f.airline === r.airline) || unpriced.has(r.airline)) continue;
+    unpriced.set(r.airline, { airline: r.airline, ...(r.airlineName && { airlineName: r.airlineName }) });
+  }
+  const fares = [...priced, ...[...unpriced.values()].sort((a, b) => a.airline.localeCompare(b.airline))];
+
   const from = addDays(today, -HISTORY_DAYS);
   const to = addDays(today, -1);
   const flights = [
@@ -178,6 +190,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     today,
     tomorrow,
     schedule,
+    fares,
     historyFlights: flights,
     history,
     range: { from, to },

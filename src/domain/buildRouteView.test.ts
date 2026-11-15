@@ -331,3 +331,40 @@ describe('buildRouteView streak', () => {
     expect(streakOf(view, 'XY270')).toEqual({ days: 19, since: '2026-10-27' });
   });
 });
+
+describe('buildRouteView fares', () => {
+  const fare = (airline: string, lowestPriceSar: number, travelDate = '2026-11-16') => ({
+    airline,
+    airlineName: airline,
+    lowestPriceSar,
+    travelDate,
+    checkedAt: '2026-11-15T21:30:00Z',
+  });
+  const sched = (flightNumber: string) =>
+    obs({ flightNumber, scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T09:00:00Z' });
+
+  it('lists tomorrow fares cheapest first and ignores fares for other dates', () => {
+    const data = { ...cairo([sched('SV312'), sched('XY274')]), fares: [fare('SV', 1682), fare('XY', 879), fare('NP', 799), fare('F3', 500, '2026-11-15')] };
+    const view = buildRouteView(data, TODAY);
+    expect(view.fares.map((f) => [f.airline, f.lowestPriceSar])).toEqual([
+      ['NP', 799],
+      ['XY', 879],
+      ['SV', 1682],
+    ]);
+    expect(view.fares[0]).toMatchObject({ airlineName: 'NP', checkedAt: '2026-11-15T21:30:00Z' });
+  });
+
+  it('shows a scheduled airline without a fare as unpriced, after the priced ones', () => {
+    const data = { ...cairo([sched('SV312'), sched('XY274'), sched('F3608')]), fares: [fare('XY', 879)] };
+    const view = buildRouteView(data, TODAY);
+    expect(view.fares.map((f) => [f.airline, f.lowestPriceSar])).toEqual([
+      ['XY', 879],
+      ['F3', undefined],
+      ['SV', undefined],
+    ]);
+  });
+
+  it('works on an old snapshot without fares', () => {
+    expect(buildRouteView(cairo([sched('XY274')]), TODAY).fares.map((f) => f.airline)).toEqual(['XY']);
+  });
+});
