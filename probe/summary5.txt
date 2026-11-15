@@ -1,0 +1,12 @@
+secrets present: airlabs=yes aviationstack=yes
+https://travel-tacker.pages.dev/ 200
+https://travel-tacker.pages.dev/data/snapshot.json 200
+https://wt.nileorbit.com/ 200
+https://wt.nileorbit.com/data/snapshot.json 200
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-11-15T22:18:39.863Z",
+ "routes": [
+  {
+   "id": "CAI-RUH",
+   "origin": "CA
