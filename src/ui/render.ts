@@ -91,8 +91,12 @@ function th(text: string, scope: 'col' | 'row' | 'rowgroup', className?: string)
 
 // ---- sections ----
 
-function streakCell(streak: Streak): HTMLTableCellElement {
+function streakCell(streak: Streak, tracked: boolean): HTMLTableCellElement {
   const td = el('td', undefined, 'streak');
+  if (!tracked) {
+    td.append(el('span', t.noTrackingData, 'muted'));
+    return td;
+  }
   if (streak.days === 0 || !streak.since) {
     td.append(el('span', '—', 'muted'));
     return td;
@@ -108,7 +112,7 @@ function scheduleRow(r: ScheduleRow): HTMLTableRowElement {
   if (r.isNew) flight.append(el('span', t.addedToday, 'badge'));
   const dep = el('td', undefined, 'time');
   dep.append(r.scheduledDeparture ? ltr(r.scheduledDeparture, 'ltr strong') : el('span', t.notConfirmed, 'muted'));
-  tr.append(flight, dep, streakCell(r.streak));
+  tr.append(flight, dep, streakCell(r.streak, r.tracked));
   return tr;
 }
 
@@ -229,6 +233,7 @@ function historySection(view: RouteView): HTMLElement {
     list.append(item);
   }
   legend.append(list);
+  if (view.untrackedFlights.length) legend.append(el('p', t.untrackedFlights(view.untrackedFlights), 'muted untracked'));
   section.append(legend);
 
   if (view.footnotes.length) {

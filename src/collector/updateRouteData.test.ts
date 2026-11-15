@@ -110,9 +110,8 @@ describe('updateRouteData with actuals (AviationStack)', () => {
     data = updateRouteData(data, { observations: parseFlights(asCaiRuh, { observedAt: ACTUALS_RUN.toISOString() }) }, ACTUALS_RUN);
     const view = buildRouteView(data, '2026-11-16');
 
-    // Flights AeroDataBox schedules but AviationStack does not list (e.g. Riyadh Air) stay unconfirmed.
+    // Flights AeroDataBox schedules but AviationStack does not list (e.g. Riyadh Air) are untracked: no history column.
     expect(history(view, '2026-11-14')).toMatchObject({
-      RX320: 'unconfirmed -',
       SV310: 'confirmed 11:14',
       XY274: 'arrival-pending 13:34',
       XY270: 'confirmed 13:57',
@@ -121,6 +120,7 @@ describe('updateRouteData with actuals (AviationStack)', () => {
       SV312: 'confirmed 20:37',
       MS647: 'cancelled -',
     });
+    expect(history(view, '2026-11-14')).not.toHaveProperty('RX320');
     expect(history(view, '2026-11-15')).toMatchObject({ MS651: 'cancelled -', XY270: 'arrival-pending 14:52', SV310: 'unconfirmed -' });
   });
 

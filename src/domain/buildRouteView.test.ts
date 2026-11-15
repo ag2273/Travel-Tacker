@@ -226,6 +226,19 @@ describe('buildRouteView schedule', () => {
       ['F3610', true],
     ]);
   });
+  it('flags nothing as new on the first day of tracking', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          obs({ flightNumber: 'F3610', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T16:20:00Z' }),
+          obs({ flightNumber: 'SV310', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T08:35:00Z' }),
+        ],
+        { F3610: TODAY, SV310: TODAY, XY270: TODAY, XY274: TODAY },
+      ),
+      TODAY,
+    );
+    expect(view.schedule.map((r) => r.isNew)).toEqual([false, false]);
+  });
 });
 
 /** Confirmed operation days for `flightNumber` on each listed day of November 2026, taking off 09:00Z. */
@@ -366,5 +379,35 @@ describe('buildRouteView fares', () => {
 
   it('works on an old snapshot without fares', () => {
     expect(buildRouteView(cairo([sched('XY274')]), TODAY).fares.map((f) => f.airline)).toEqual(['XY']);
+  });
+});
+
+describe('buildRouteView untracked flights', () => {
+  const sched = (flightNumber: string, source = 'aerodatabox') =>
+    obs({ flightNumber, scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T10:00:00Z', source });
+  const actual = (flightNumber: string) =>
+    obs({ flightNumber, scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true, source: 'aviationstack' });
+  const firstSeen = { RX320: '2026-10-01' };
+
+  it('flags a flight with no actuals-source observation while others are tracked', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('RX320'), actual('SV310')], firstSeen), TODAY);
+    expect(view.untrackedFlights).toEqual(['RX320']);
+    expect(view.schedule.find((r) => r.flightNumber === 'RX320')?.tracked).toBe(false);
+  });
+
+  it('leaves a flight with an actuals-source fact tracked', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('RX320'), actual('SV310')], firstSeen), TODAY);
+    expect(view.schedule.find((r) => r.flightNumber === 'SV310')?.tracked).toBe(true);
+  });
+
+  it('treats nothing as untracked when the route has no actuals observations at all', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('RX320')], firstSeen), TODAY);
+    expect(view.untrackedFlights).toEqual([]);
+    expect(view.schedule.every((r) => r.tracked)).toBe(true);
+  });
+
+  it('excludes untracked flights from the history columns', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('RX320'), actual('SV310')], firstSeen), TODAY);
+    expect(view.historyFlights).toEqual(['SV310']);
   });
 });
