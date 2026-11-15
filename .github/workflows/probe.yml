@@ -46,6 +46,8 @@ jobs:
           except Exception as e: print(e)
           PY
           fi
+          exit_opensky=1
+          if false; then
           # OpenSky
           TOK=$(curl -sS -X POST https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token -d grant_type=client_credentials -d client_id="$OPENSKY_CLIENT_ID" -d client_secret="$OPENSKY_CLIENT_SECRET" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')
           echo "opensky token: ${TOK:+ok}" >> probe/summary.txt
@@ -53,6 +55,7 @@ jobs:
           for A in HECA OERK EGLL; do curl -sS -D probe/os-$A.headers -o probe/os-$A.json -w "os-$A %{http_code}\n" -H "Authorization: Bearer $TOK" "https://opensky-network.org/api/flights/departure?airport=$A&begin=$B&end=$E" >> probe/summary.txt; curl -sS -o probe/os-arr-$A.json -w "os-arr-$A %{http_code}\n" -H "Authorization: Bearer $TOK" "https://opensky-network.org/api/flights/arrival?airport=$A&begin=$B&end=$E" >> probe/summary.txt; done
           python3 -c "import json;d=json.load(open('probe/os-EGLL.json'));print('EGLL count',len(d))" >> probe/summary.txt || true
           sed -i '/^authorization/Id' probe/*.headers
+          fi
           cat probe/summary.txt
       - name: Commit results
         run: |
