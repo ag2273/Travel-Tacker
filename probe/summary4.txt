@@ -1,0 +1,7 @@
+secrets present: airlabs=yes aviationstack=yes
+kkia-home 403 https://www.riyadhairports.com/
+kkia-dep 403 https://www.riyadhairports.com/flights/departures
+kkia-dep-en 403 https://www.riyadhairports.com/en/flights/departures
+kkia-sa 403 https://www.kkia.sa/
+rxair-status 403 https://www.riyadhair.com/en/flight-status
+cai-air 000 https://www.cairo-airport.com/en-us/Flights/Departures
