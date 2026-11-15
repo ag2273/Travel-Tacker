@@ -17,20 +17,19 @@ jobs:
         run: |
           set +e
           mkdir -p probe
-          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary3.txt
-          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary3.txt; sleep 2; }
-          g al-rx320 "https://airlabs.co/api/v9/flight?flight_iata=RX320&api_key=$AL"
-          g al-rx332 "https://airlabs.co/api/v9/flight?flight_iata=RX332&api_key=$AL"
-          g al-sm461 "https://airlabs.co/api/v9/flight?flight_iata=SM461&api_key=$AL"
-          g al-e5410 "https://airlabs.co/api/v9/flight?flight_iata=E5410&api_key=$AL"
-          g al-rx331 "https://airlabs.co/api/v9/flight?flight_iata=RX331&api_key=$AL"
-          g al-sm462 "https://airlabs.co/api/v9/flight?flight_iata=SM462&api_key=$AL"
-          g al-e5411 "https://airlabs.co/api/v9/flight?flight_iata=E5411&api_key=$AL"
-          for f in probe/*.json; do
+          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary4.txt
+          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary4.txt; sleep 2; }
+          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-home.html -w "kkia-home %{http_code} %{url_effective}\n" "https://www.riyadhairports.com/" >> probe/summary4.txt
+          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-dep.html -w "kkia-dep %{http_code} %{url_effective}\n" "https://www.riyadhairports.com/flights/departures" >> probe/summary4.txt
+          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-dep-en.html -w "kkia-dep-en %{http_code} %{url_effective}\n" "https://www.riyadhairports.com/en/flights/departures" >> probe/summary4.txt
+          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/kkia-sa.html -w "kkia-sa %{http_code} %{url_effective}\n" "https://kkia.sa/" >> probe/summary4.txt
+          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/rxair-status.html -w "rxair-status %{http_code} %{url_effective}\n" "https://www.riyadhair.com/en/flight-status" >> probe/summary4.txt
+          curl -sS -m 40 -L -A "Mozilla/5.0" -o probe/cai-air.html -w "cai-air %{http_code} %{url_effective}\n" "https://www.cairo-airport.com/en-us/Flights/Departures" >> probe/summary4.txt
+          for f in probe/*.json probe/*.html; do
             [ -n "$AL" ] && sed -i "s/$AL/REDACTED/g" "$f"
             [ -n "$AS" ] && sed -i "s/$AS/REDACTED/g" "$f"
           done
-          cat probe/summary3.txt
+          cat probe/summary4.txt
       - name: Commit results
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
