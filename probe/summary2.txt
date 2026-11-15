@@ -1,0 +1,7 @@
+secrets present: airlabs=yes aviationstack=yes
+al-sched-cai-ruh 200
+al-sched-ruh-cai 200
+al-flight-sv312 200
+al-flight-xy272 200
+as-cai-ruh 200
+as-ruh-cai 200
