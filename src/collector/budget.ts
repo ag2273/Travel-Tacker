@@ -5,12 +5,16 @@ export interface Usage {
   aerodatabox: { units: number };
   /** Absent until the first fares search. */
   serpapi?: { searches: number };
+  /** Absent until the first AviationStack request. */
+  aviationstack?: { requests: number };
 }
 
 /** Our own monthly ceiling, below the free plan's 400 units. */
 export const MONTHLY_CAP = 360;
 /** Our own monthly ceiling for SerpApi searches, below the free plan's 250. */
 export const SEARCH_CAP = 200;
+/** Our own monthly ceiling for AviationStack requests, below the free plan's 100 (we use 2 a day). */
+export const ACTUALS_CAP = 90;
 /** Stop when the API itself reports fewer units than this left (`x-ratelimit-api-units-remaining`). */
 export const MIN_REMAINING = 20;
 
@@ -37,13 +41,26 @@ function spentSearches(usage: Usage, now: Date): number {
   return usage.month === monthOf(now) ? (usage.serpapi?.searches ?? 0) : 0;
 }
 
-function counted(units: number, searches: number, now: Date): Usage {
-  return { month: monthOf(now), aerodatabox: { units }, ...(searches > 0 && { serpapi: { searches } }) };
+function spentRequests(usage: Usage, now: Date): number {
+  return usage.month === monthOf(now) ? (usage.aviationstack?.requests ?? 0) : 0;
+}
+
+/** This month's counts of `usage` as of `now`, plus the given extra spending. */
+function counted(usage: Usage, now: Date, extra: { units?: number; searches?: number; requests?: number }): Usage {
+  const units = spent(usage, now) + (extra.units ?? 0);
+  const searches = spentSearches(usage, now) + (extra.searches ?? 0);
+  const requests = spentRequests(usage, now) + (extra.requests ?? 0);
+  return {
+    month: monthOf(now),
+    aerodatabox: { units },
+    ...(searches > 0 && { serpapi: { searches } }),
+    ...(requests > 0 && { aviationstack: { requests } }),
+  };
 }
 
 /** `usage` after spending `cost` units now. */
 export function spend(usage: Usage, cost: number, now: Date): Usage {
-  return counted(spent(usage, now) + cost, spentSearches(usage, now), now);
+  return counted(usage, now, { units: cost });
 }
 
 /** Whether one more SerpApi search stays within {@link SEARCH_CAP} this month. */
@@ -53,5 +70,15 @@ export function maySearch(usage: Usage, now: Date): boolean {
 
 /** `usage` after one SerpApi search now. */
 export function spendSearch(usage: Usage, now: Date): Usage {
-  return counted(spent(usage, now), spentSearches(usage, now) + 1, now);
+  return counted(usage, now, { searches: 1 });
+}
+
+/** Whether one more AviationStack request stays within {@link ACTUALS_CAP} this month. */
+export function mayFetchActuals(usage: Usage, now: Date): boolean {
+  return spentRequests(usage, now) + 1 <= ACTUALS_CAP;
+}
+
+/** `usage` after one AviationStack request now. */
+export function spendActuals(usage: Usage, now: Date): Usage {
+  return counted(usage, now, { requests: 1 });
 }

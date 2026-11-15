@@ -22,4 +22,4 @@
 - **New flight**: a flight first seen today ("مضافة اليوم").
 - **Lowest fare**: the cheapest one-way economy fare per airline for the next travel date, in SAR.
 - **Snapshot**: a JSON file the collector writes and the PWA reads. There is no database.
-- **Collector**: the scheduled GitHub Actions job that fetches data and commits snapshots. Each run fetches tomorrow's departures (origin local) at both airports.
+- **Collector**: the scheduled GitHub Actions job that fetches data and commits snapshots. Each run fetches tomorrow's departures (origin local) at both airports; the 21:00 Cairo run also fetches fares, and the 00:30 Cairo run also fetches the actual times of the last two days.

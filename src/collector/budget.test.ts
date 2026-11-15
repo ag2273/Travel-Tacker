@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maySearch, mayCall, spend, spendSearch } from './budget';
+import { mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
 
 const NOV = new Date('2026-11-20T19:00:00Z');
 
@@ -39,6 +39,31 @@ describe('SerpApi search budget', () => {
       month: '2026-11',
       aerodatabox: { units: 0 },
       serpapi: { searches: 1 },
+    });
+  });
+});
+
+describe('AviationStack request budget', () => {
+  it('allows a request only while this month stays within 90', () => {
+    expect(mayFetchActuals({ month: '2026-11', aerodatabox: { units: 0 }, aviationstack: { requests: 89 } }, NOV)).toBe(true);
+    expect(mayFetchActuals({ month: '2026-11', aerodatabox: { units: 0 }, aviationstack: { requests: 90 } }, NOV)).toBe(false);
+    expect(mayFetchActuals({ month: '2026-10', aerodatabox: { units: 0 }, aviationstack: { requests: 90 } }, NOV)).toBe(true);
+  });
+
+  it('counts requests per month and keeps the other counts when spending any of them', () => {
+    const usage = { month: '2026-11', aerodatabox: { units: 8 }, serpapi: { searches: 3 } };
+    const one = spendActuals(usage, NOV);
+    expect(one).toEqual({ month: '2026-11', aerodatabox: { units: 8 }, serpapi: { searches: 3 }, aviationstack: { requests: 1 } });
+    expect(spendSearch(spend(one, 2, NOV), NOV)).toEqual({
+      month: '2026-11',
+      aerodatabox: { units: 10 },
+      serpapi: { searches: 4 },
+      aviationstack: { requests: 1 },
+    });
+    expect(spendActuals({ month: '2026-10', aerodatabox: { units: 300 }, aviationstack: { requests: 90 } }, NOV)).toEqual({
+      month: '2026-11',
+      aerodatabox: { units: 0 },
+      aviationstack: { requests: 1 },
     });
   });
 });
