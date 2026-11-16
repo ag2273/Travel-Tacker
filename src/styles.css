@@ -179,7 +179,7 @@ h2 { font-size: 21px; line-height: 1.3; display: flex; align-items: center; gap:
 /* ---- heat map ---- */
 .heat-range {
   display: flex; justify-content: space-between;
-  padding-inline-start: 86px; font-size: 11px; color: var(--muted);
+  padding-inline-start: 102px; font-size: 11px; color: var(--muted);
 }
 .heat-rows { display: flex; flex-direction: column; gap: 3px; }
 .heat-row {
@@ -189,7 +189,7 @@ h2 { font-size: 21px; line-height: 1.3; display: flex; align-items: center; gap:
 }
 .heat-row[data-selected] { background: var(--sel-row); }
 .heat-name {
-  width: 80px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center;
+  width: 96px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px;
   font-size: 12px; font-weight: 600;
 }
 .heat-flight { display: flex; align-items: center; gap: 3px; }
@@ -229,7 +229,7 @@ html[dir="ltr"] .days-fade { background: linear-gradient(to left, var(--surface)
   align-items: center; justify-content: center;
 }
 .day-card {
-  flex-shrink: 0; width: 72px; display: flex; flex-direction: column; gap: 2px; padding: 8px;
+  flex-shrink: 0; min-width: 72px; display: flex; flex-direction: column; gap: 2px; padding: 8px; white-space: nowrap;
   background: var(--bg); border-bottom: 4px solid var(--none);
 }
 .day-card[data-tier] { border-bottom-color: var(--tier); }
@@ -259,3 +259,38 @@ html[dir="ltr"] .days-fade { background: linear-gradient(to left, var(--surface)
 .sheet-airline { font-size: 13px; color: var(--muted); }
 .sheet-tools { display: flex; gap: 6px; }
 .sheet-text { margin: 0; font-size: 14px; line-height: 1.75; }
+
+/* ---- favourites (رحلاتي) ---- */
+.star svg { fill: none; stroke: var(--star-off); }
+.star.on svg { fill: var(--star); stroke: var(--star); }
+.heat-flight .star svg { width: 10px; height: 10px; stroke: none; }
+.empty { margin: 0; font-size: 13px; color: var(--ink2); line-height: 1.6; }
+.fav {
+  display: flex; flex-direction: column; border-radius: 6px; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--rule);
+  --gutter: 12px;
+}
+.fav[data-open] { border-color: var(--ink); }
+.fav-head {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 56px;
+  border: 0; background: transparent; cursor: pointer; text-align: start;
+}
+.fav-time { font-family: "Amiri", serif; font-size: 22px; font-weight: 700; min-width: 56px; }
+.fav-main { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; }
+.fav-name { font-size: 14px; font-weight: 600; }
+.fav-sub { font-size: 12px; color: var(--muted); }
+.chip {
+  flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  background: var(--none); color: var(--ink);
+}
+.chip[data-tier] { background: var(--tier); }
+.chip[data-tier="late"], .chip[data-tier="very-late"] { color: #FFFFFF; }
+.caret { flex-shrink: 0; color: var(--muted); }
+.fav[data-open] .caret { transform: rotate(180deg); }
+.fav-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+.fav-body .days-fade { background: linear-gradient(to right, var(--surface) 35%, var(--surface-clear)); }
+html[dir="ltr"] .fav-body .days-fade { background: linear-gradient(to left, var(--surface) 35%, var(--surface-clear)); }
+.fav-text { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+.pill.small { align-self: flex-start; font-size: 12px; color: var(--ink2); }
+.pill.strong-ink { font-size: 12px; font-weight: 600; }
+h2:focus { outline: none; }

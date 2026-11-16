@@ -23,6 +23,7 @@
 - **Delay** (delay vs schedule): runway takeoff minus scheduled departure of an operation day, in whole minutes; negative when early. A takeoff after midnight still counts against its scheduled day. Unknown unless both times are known. Shown as "+39 د", "+2 س 19 د", "مبكرة 3 د" or "في الموعد".
 - **Typical delay**: the median delay of a flight over the history days that have one. With it: on-time share (days with a delay of at most 15 minutes), worst delay and sample days. The **most punctual** flight is tomorrow's flight with the lowest typical delay over at least 8 sample days (or else the one with the most days).
 - **Delay tier**: on time (up to 15 min), moderate (16–45), late (46 min–2 h), very late (over 2 h); a negative delay is early and coloured as on time.
+- **Favourite** ("رحلاتي"): a flight the person starred, kept as a flight number in this browser's storage only (no account). Favourites of the current route head the page and the heat map.
 - **New flight**: a flight first seen today ("مضافة اليوم").
   On the first day of tracking (when every flight is first seen) nothing counts as new.
 - **Lowest fare**: the cheapest one-way economy fare per airline for the next travel date, in SAR.

@@ -45,6 +45,14 @@ export interface Strings {
   heatTitle: (days: number) => string;
   heatHint: string;
   legend: { onTime: string; moderate: string; late: string; veryLate: string; cancelled: string; noData: string };
+  favouritesTitle: string;
+  favouritesEmpty: string;
+  favouritesNote: string;
+  addFavourite: string;
+  inFavourites: string;
+  removeFavourite: string;
+  /** The line under a favourite: its regularity or why there is none. */
+  favouriteSub: (f: { tracked: boolean; scheduled: boolean; hasDelays: boolean; streakDays: number }) => string;
   timelineTitle: string;
   timelineHint: string;
   timeNotConfirmed: (flights: string[]) => string;
@@ -153,6 +161,19 @@ const ar: Strings = {
     cancelled: 'ملغاة',
     noData: 'لا بيانات',
   },
+  favouritesTitle: 'رحلاتي',
+  favouritesEmpty: 'اضغط على أي رحلة في الخط الزمني أو الخريطة، ثم على النجمة لتثبيتها هنا.',
+  favouritesNote: 'تُحفظ على هذا الجهاز فقط دون حاجة إلى حساب، وتُحذف إذا مُسحت بيانات الموقع أو فُتح التطبيق من متصفح أو جهاز آخر.',
+  addFavourite: 'أضف إلى رحلاتي',
+  inFavourites: 'في رحلاتي',
+  removeFavourite: 'إزالة من رحلاتي',
+  favouriteSub: ({ tracked, scheduled, hasDelays, streakDays }) => {
+    if (!tracked) return 'لا يوجد سجل إقلاع';
+    if (!scheduled) return 'غير مجدولة غدًا';
+    if (!hasDelays) return 'بدأ تتبعها حديثًا';
+    if (streakDays === 0) return 'انقطع انتظامها مؤخرًا';
+    return `منتظمة منذ ${arCount(streakDays, 'يوم واحد', 'يومين', 'أيام', 'يومًا')}`;
+  },
   timelineTitle: 'رحلات الغد على خط زمني واحد',
   timelineHint: 'كل نقطة رحلة؛ المملوءة لها سجل، ولونها يدل على تأخيرها المعتاد. اضغط على أي نقطة لعرض تفاصيلها.',
   timeNotConfirmed: (f) => `لم يتأكد موعد إقلاعها بعد: ${f.join('، ')}`,
@@ -237,6 +258,19 @@ const en: Strings = {
     veryLate: 'over 2 h',
     cancelled: 'cancelled',
     noData: 'no data',
+  },
+  favouritesTitle: 'My flights',
+  favouritesEmpty: 'Tap any flight on the timeline or the heat map, then the star to pin it here.',
+  favouritesNote: 'Kept on this device only, with no account. They are erased if site data is cleared, and do not show in another browser or on another device.',
+  addFavourite: 'Add to my flights',
+  inFavourites: 'In my flights',
+  removeFavourite: 'Remove from my flights',
+  favouriteSub: ({ tracked, scheduled, hasDelays, streakDays }) => {
+    if (!tracked) return 'No takeoff record';
+    if (!scheduled) return 'Not scheduled tomorrow';
+    if (!hasDelays) return 'Tracking started recently';
+    if (streakDays === 0) return 'Recently irregular';
+    return `Regular for ${enCount(streakDays, 'day')}`;
   },
   timelineTitle: "Tomorrow's flights on one timeline",
   timelineHint: 'Each dot is a flight; filled ones have a record, coloured by their usual delay. Tap a dot for its details.',

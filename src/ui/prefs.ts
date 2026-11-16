@@ -4,7 +4,7 @@ import type { RouteId } from '../domain';
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 export type Theme = 'light' | 'dark';
 
-const KEYS = { route: 'route', theme: 'theme' } as const;
+const KEYS = { route: 'route', theme: 'theme', favourites: 'favourites' } as const;
 
 function read(storage: StorageLike | undefined, key: string): string | null {
   try {
@@ -44,5 +44,15 @@ export function prefs(storage: StorageLike | undefined) {
       return v === 'light' || v === 'dark' ? v : null;
     },
     setTheme: (theme: Theme) => write(storage, KEYS.theme, theme),
+    /** Favourite flight numbers, across both routes. */
+    favourites: (): string[] => {
+      try {
+        const v: unknown = JSON.parse(read(storage, KEYS.favourites) ?? '[]');
+        return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+      } catch {
+        return [];
+      }
+    },
+    setFavourites: (flights: string[]) => write(storage, KEYS.favourites, JSON.stringify(flights)),
   };
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../fixtures/demo-snapshot.json';
 import type { Snapshot } from '../snapshot';
 import { renderApp } from './render';
@@ -271,3 +271,129 @@ describe('renderApp delay vs schedule', () => {
   });
 });
 
+describe('renderApp favourites (رحلاتي)', () => {
+  const favs = (root: HTMLElement) => slot(root, 'favourites')!;
+  const favItems = (root: HTMLElement) => [...favs(root).querySelectorAll<HTMLElement>('[data-favourite]')].map((x) => x.dataset.favourite);
+  const openSheet = (root: HTMLElement, f: string) =>
+    slot(root, 'timeline')!.querySelector<HTMLButtonElement>(`[data-flight="${f}"]`)!.click();
+  const expand = (root: HTMLElement, f: string) =>
+    favs(root).querySelector<HTMLButtonElement>(`[data-favourite="${f}"] [data-action="expand"]`)!;
+  const stored = () => JSON.parse(localStorage.getItem('favourites') ?? '[]') as string[];
+
+  it('explains how to add a flight and where favourites are kept', () => {
+    const t = text(favs(mount()));
+    expect(t).toContain('رحلاتي');
+    expect(t).toContain('اضغط على أي رحلة في الخط الزمني أو الخريطة، ثم على النجمة لتثبيتها هنا.');
+    expect(t).toContain('تُحفظ على هذا الجهاز فقط دون حاجة إلى حساب، وتُحذف إذا مُسحت بيانات الموقع أو فُتح التطبيق من متصفح أو جهاز آخر.');
+  });
+
+  it('stars a flight from its sheet, lists it at the top and keeps it across reloads', () => {
+    const persist = vi.fn(() => Promise.resolve(true));
+    Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true });
+    const root = mount();
+    openSheet(root, 'SV310');
+    const star = action(root, 'favourite');
+    expect(text(star)).toBe('أضف إلى رحلاتي');
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+    star.click();
+    expect(text(action(root, 'favourite'))).toBe('في رحلاتي');
+    expect(action(root, 'favourite').getAttribute('aria-pressed')).toBe('true');
+    expect(favItems(root)).toEqual(['SV310']);
+    expect(stored()).toEqual(['SV310']);
+
+    openSheet(root, 'XY272');
+    action(root, 'favourite').click();
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(favItems(mount())).toEqual(['SV310', 'XY272']);
+
+    openSheet(root, 'SV310');
+    action(root, 'favourite').click();
+    expect(stored()).toEqual(['XY272']);
+  });
+
+  it('shows only the favourites of the current route, in schedule order', () => {
+    localStorage.setItem('favourites', JSON.stringify(['XY272', 'XY273', 'SV310']));
+    const root = mount();
+    expect(favItems(root)).toEqual(['SV310', 'XY272']);
+    const item = text(favs(root).querySelector('[data-favourite="SV310"]'));
+    expect(item).toContain('10:35 SV310 · السعودية');
+    expect(item).toContain('منتظمة منذ 5 أيام');
+    expect(item).toContain('عادةً +34 د');
+    action(root, 'flip').click();
+    expect(favItems(root)).toEqual(['XY273']);
+  });
+
+  it('puts favourites first in the heat map, starred', () => {
+    localStorage.setItem('favourites', JSON.stringify(['SV312', 'XY270']));
+    const rows = [...slot(mount(), 'heatmap')!.querySelectorAll<HTMLElement>('button[data-flight]')];
+    expect(rows.map((r) => r.dataset.flight)).toEqual(['XY270', 'SV312', 'SV310', 'XY274', 'F3608', 'XY272']);
+    expect(rows.map((r) => r.dataset.starred ?? 'false')).toEqual(['true', 'true', 'false', 'false', 'false', 'false']);
+  });
+
+  it('expands one favourite at a time in place, with its days, without opening the sheet', () => {
+    localStorage.setItem('favourites', JSON.stringify(['SV310', 'XY272']));
+    const root = mount();
+    expect(expand(root, 'SV310').getAttribute('aria-expanded')).toBe('false');
+    expand(root, 'SV310').click();
+    expect(expand(root, 'SV310').getAttribute('aria-expanded')).toBe('true');
+    const item = favs(root).querySelector('[data-favourite="SV310"]')!;
+    expect(text(item)).toContain('تقلع عادةً متأخرة 34 دقيقة عن موعدها');
+    expect(text(item)).toContain('اسحب لعرض الأيام الأقدم');
+    expect(item.querySelectorAll('[data-day]')).toHaveLength(16);
+    expect(slot(root, 'sheet')).toBeNull();
+
+    expand(root, 'XY272').click();
+    expect(expand(root, 'SV310').getAttribute('aria-expanded')).toBe('false');
+    expect(expand(root, 'XY272').getAttribute('aria-expanded')).toBe('true');
+    expand(root, 'XY272').click();
+    expect(expand(root, 'XY272').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows an untracked favourite with its schedule and no takeoff record', () => {
+    localStorage.setItem('favourites', JSON.stringify(['RX320']));
+    const root = mount();
+    expect(text(favs(root).querySelector('[data-favourite="RX320"]'))).toContain('14:30 RX320 · طيران الرياض لا يوجد سجل إقلاع');
+    expand(root, 'RX320').click();
+    const item = favs(root).querySelector('[data-favourite="RX320"]')!;
+    expect(text(item)).toContain('لا يتوفر مصدر يتابع وقت إقلاعها الفعلي');
+    expect(item.querySelectorAll('[data-day]')).toHaveLength(0);
+  });
+
+  it('removes a favourite from its expanded item', () => {
+    localStorage.setItem('favourites', JSON.stringify(['SV310']));
+    const root = mount();
+    expand(root, 'SV310').click();
+    action(root, 'unfavourite').click();
+    expect(favItems(root)).toEqual([]);
+    expect(stored()).toEqual([]);
+    expect(text(favs(root))).toContain('اضغط على أي رحلة');
+  });
+
+  it('keeps favourites for the visit when storage throws', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    const root = mount('ar', { storage: broken });
+    openSheet(root, 'SV310');
+    action(root, 'favourite').click();
+    expect(favItems(root)).toEqual(['SV310']);
+  });
+
+  it('ignores a corrupted favourites entry', () => {
+    localStorage.setItem('favourites', '{not json');
+    expect(favItems(mount())).toEqual([]);
+  });
+
+  it('writes favourites in English', () => {
+    localStorage.setItem('favourites', JSON.stringify(['SV310']));
+    const root = mount('en');
+    expect(text(favs(root))).toContain('My flights');
+    expect(text(favs(root))).toContain('Regular for 5 days');
+    expect(text(root)).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});

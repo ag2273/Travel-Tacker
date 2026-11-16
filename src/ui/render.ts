@@ -20,10 +20,14 @@ interface UiState {
   theme?: Theme;
   /** The flight whose bottom sheet is open. */
   sheetFlight?: string;
+  /** Starred flight numbers, across both routes, in the order they were added. */
+  favourites: string[];
+  /** The favourite expanded in place under "رحلاتي". */
+  openFavourite?: string;
 }
 
 /** A state change, and the element (a CSS selector) to focus once the page is redrawn. */
-type Change = Partial<UiState> & { focus?: string };
+type Change = Partial<UiState> & { focus?: string; toggleFavourite?: string };
 
 interface Ctx {
   t: Strings;
@@ -47,6 +51,8 @@ const ICON = {
   sun: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   close: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chevron: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+  star: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>',
+  caret: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   flip: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
 };
 
@@ -112,6 +118,22 @@ function flightInfo(c: Ctx, f: string): { time?: string; airline: string; airlin
     airlineCode: code,
     tracked: c.view.historyFlights.includes(f),
   };
+}
+
+/** A star icon, filled when on. */
+function star(on: boolean): HTMLElement {
+  const s = icon(ICON.star);
+  s.classList.add('star');
+  if (on) s.classList.add('on');
+  return s;
+}
+
+const isFavourite = (c: Ctx, f: string) => c.ui.favourites.includes(f);
+
+/** The current route's favourites: tomorrow's in schedule order, then ones flown recently. */
+function routeFavourites(c: Ctx): string[] {
+  const flights = [...new Set([...c.view.schedule.map((r) => r.flightNumber), ...c.view.historyFlights])];
+  return flights.filter((f) => isFavourite(c, f));
 }
 
 // ---- formatting ----
@@ -184,6 +206,56 @@ function header(c: Ctx, onToggleLang?: () => void): HTMLElement {
 
   head.append(top, titleRow);
   return head;
+}
+
+function favouriteItem(c: Ctx, f: string): HTMLElement {
+  const { t, view } = c;
+  const info = flightInfo(c, f);
+  const open = c.ui.openFavourite === f;
+  const p = view.punctuality[f];
+  const box = el('div', undefined, 'fav');
+  box.dataset.favourite = f;
+  if (open) box.dataset.open = 'true';
+  const head = button('fav-head', 'expand', () => c.set({ openFavourite: open ? undefined : f }));
+  head.setAttribute('aria-expanded', String(open));
+  const main = el('span', undefined, 'fav-main');
+  const name = el('span', undefined, 'fav-name');
+  name.append(ltr(f), document.createTextNode(` · ${info.airline}`));
+  const sub = t.favouriteSub({
+    tracked: info.tracked,
+    scheduled: info.time !== undefined,
+    hasDelays: p !== undefined,
+    streakDays: scheduleRow(view, f)?.streak.days ?? 0,
+  });
+  main.append(name, el('span', sub, 'fav-sub'));
+  const chip = el('span', (info.tracked && usually(c, f)) || '—', 'chip');
+  if (info.tracked && p) chip.dataset.tier = delayTier(p.typicalDelayMinutes);
+  const caret = icon(ICON.caret);
+  caret.classList.add('caret');
+  head.append(el('span', info.time ?? '—', 'fav-time'), main, chip, caret);
+  box.append(head);
+  if (open) {
+    const body = el('div', undefined, 'fav-body');
+    const remove = button('pill small', 'unfavourite', () => c.set({ toggleFavourite: f, focus: '[data-slot="favourites"] h2' }));
+    remove.append(star(true), el('span', t.removeFavourite));
+    body.append(el('p', describe(c, f), 'fav-text'), ...dayCards(c, f), remove);
+    box.append(body);
+  }
+  return box;
+}
+
+function favourites(c: Ctx): HTMLElement {
+  const { t } = c;
+  const s = section('favourites', t.favouritesTitle);
+  const h = el('h2');
+  h.tabIndex = -1;
+  h.append(star(true), document.createTextNode(t.favouritesTitle));
+  s.append(h);
+  const list = routeFavourites(c);
+  if (list.length) s.append(...list.map((f) => favouriteItem(c, f)));
+  else s.append(el('p', t.favouritesEmpty, 'empty'));
+  s.append(el('p', t.favouritesNote, 'footnote'));
+  return s;
 }
 
 function summaryRow(label: string, value: HTMLElement | string, note?: string): HTMLElement {
@@ -283,7 +355,8 @@ function heatmap(c: Ctx): HTMLElement | null {
   const range = el('div', undefined, 'heat-range');
   range.append(el('span', dayMonth(c, view.range.from)), el('span', dayMonth(c, view.range.to)));
   const rows = el('div', undefined, 'heat-rows');
-  for (const f of view.historyFlights) {
+  const ordered = [...view.historyFlights.filter((f) => isFavourite(c, f)), ...view.historyFlights.filter((f) => !isFavourite(c, f))];
+  for (const f of ordered) {
     const info = flightInfo(c, f);
     const selector = `[data-slot="heatmap"] [data-flight="${f}"]`;
     const row = button('heat-row', 'open', () => c.set({ sheetFlight: f, focus: selector }));
@@ -292,6 +365,10 @@ function heatmap(c: Ctx): HTMLElement | null {
     row.setAttribute('aria-label', [`${f} ${info.time ?? ''}`.trim(), usually(c, f)].filter(Boolean).join('، '));
     const name = el('span', undefined, 'heat-name');
     const label = el('span', undefined, 'heat-flight');
+    if (isFavourite(c, f)) {
+      row.dataset.starred = 'true';
+      label.append(star(true));
+    }
     label.append(ltr(f));
     name.append(label, el('span', info.time ?? '', 'heat-time'));
     const cells = el('span', undefined, 'heat-cells');
@@ -387,6 +464,11 @@ function sheet(c: Ctx): HTMLElement[] {
   name.append(ltr(f), document.createTextNode(info.time ? ` · ${info.time}` : ''));
   title.append(name, el('span', info.airline, 'sheet-airline'));
   const tools = el('div', undefined, 'sheet-tools');
+  const on = isFavourite(c, f);
+  const fav = button('pill strong-ink', 'favourite', () => c.set({ toggleFavourite: f, focus: '[data-slot="sheet"] [data-action="favourite"]' }));
+  fav.setAttribute('aria-pressed', String(on));
+  fav.append(star(on), el('span', on ? t.inFavourites : t.addFavourite));
+  tools.append(fav);
   const x = button('round', 'close', close);
   x.setAttribute('aria-label', t.close);
   x.append(icon(ICON.close));
@@ -459,6 +541,15 @@ function applyTheme(doc: Document, theme: Theme | undefined): Theme {
   return effective;
 }
 
+/** Asks the browser not to evict site data once the first favourite exists (best effort). */
+function requestPersistence(): void {
+  try {
+    void globalThis.navigator?.storage?.persist?.().catch(() => {});
+  } catch {
+    // Not supported or refused: favourites still work until site data is cleared.
+  }
+}
+
 // ---- entry ----
 
 /**
@@ -473,7 +564,7 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
   const first = snapshot.routes[0]?.id ?? 'CAI-RUH';
   const saved = store.route();
   const existing = doc.documentElement.dataset.theme;
-  const ui: UiState = { route: saved && views.has(saved) ? saved : first };
+  const ui: UiState = { route: saved && views.has(saved) ? saved : first, favourites: store.favourites() };
   const theme = store.theme() ?? (existing === 'light' || existing === 'dark' ? existing : undefined);
   if (theme) ui.theme = theme;
 
@@ -491,6 +582,7 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
     page.dataset.route = view.id;
     page.append(
       header(c, options.onToggleLang),
+      favourites(c),
       summary(c),
       timeline(c),
       ...[heatmap(c), fares(c), untracked(c)].filter((n) => n !== null),
@@ -506,6 +598,19 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
       ui.route = change.route;
       store.setRoute(change.route);
       delete ui.sheetFlight;
+      delete ui.openFavourite;
+    }
+    if ('openFavourite' in change) {
+      if (change.openFavourite) ui.openFavourite = change.openFavourite;
+      else delete ui.openFavourite;
+    }
+    if (change.toggleFavourite) {
+      const f = change.toggleFavourite;
+      const wasEmpty = ui.favourites.length === 0;
+      ui.favourites = ui.favourites.includes(f) ? ui.favourites.filter((x) => x !== f) : [...ui.favourites, f];
+      if (ui.openFavourite === f && !ui.favourites.includes(f)) delete ui.openFavourite;
+      store.setFavourites(ui.favourites);
+      if (wasEmpty && ui.favourites.length) requestPersistence();
     }
     if ('sheetFlight' in change) {
       if (change.sheetFlight) ui.sheetFlight = change.sheetFlight;
