@@ -1,115 +1,169 @@
+/* ---- theme tokens: warm paper by day, dark brown at night ---- */
 :root {
-  --purple: #5b2a86;
-  --green: #14532d;
-  --bg: #f4f2f7;
-  --card: #fff;
-  --text: #1c1b1f;
-  --muted: #6b6770;
-  --line: #ece9f0;
-  --bar: #efe9f6;
-  --bar-text: #4a2a6e;
-  --accent-new: #b45309;
-  --bad: #b91c1c;
+  color-scheme: light;
+  --bg: #F6F1E7;
+  --surface: #FFFCF5;
+  --surface-clear: rgba(255, 252, 245, 0);
+  --ink: #1F1B16;
+  --ink2: #3D362E;
+  --muted: #6B6257;
+  --rule: #D9CFBE;
+  --accent: #1F5E4B;
+  --star: #B4410F;
+  --star-off: #8C8274;
+  --sel-row: #E9DFCC;
+  --dot-empty: #F6F1E7;
+  --deep: #8A2F0C;
+  --scrim: rgba(31, 27, 22, 0.35);
+  --heat-ok: #CFE0D2;
+  --heat-mid: #F0C46E;
+  --heat-late: #D06A25;
+  --heat-vlate: #6E1F10;
+  --heat-late-ink: #FFFFFF;
+  --cancel: #1F1B16;
+  --cancel-ink: #F6F1E7;
+  --none: #E6DED0;
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14120E;
+    --surface: #1D1A15;
+    --surface-clear: rgba(29, 26, 21, 0);
+    --ink: #EEE7D9;
+    --ink2: #CFC6B6;
+    --muted: #A69C8C;
+    --rule: #3A342B;
+    --accent: #8FD1B4;
+    --star: #F5B54A;
+    --star-off: #8A8173;
+    --sel-row: #2A251E;
+    --dot-empty: #14120E;
+    --deep: #FF9A6B;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --heat-ok: #2C4A3A;
+    --heat-mid: #9C7424;
+    --heat-late: #D9692A;
+    --heat-vlate: #FF6B4A;
+    --cancel: #EEE7D9;
+    --cancel-ink: #14120E;
+    --none: #2A261F;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14120E;
+  --surface: #1D1A15;
+  --surface-clear: rgba(29, 26, 21, 0);
+  --ink: #EEE7D9;
+  --ink2: #CFC6B6;
+  --muted: #A69C8C;
+  --rule: #3A342B;
+  --accent: #8FD1B4;
+  --star: #F5B54A;
+  --star-off: #8A8173;
+  --sel-row: #2A251E;
+  --dot-empty: #14120E;
+  --deep: #FF9A6B;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --heat-ok: #2C4A3A;
+  --heat-mid: #9C7424;
+  --heat-late: #D9692A;
+  --heat-vlate: #FF6B4A;
+  --cancel: #EEE7D9;
+  --cancel-ink: #14120E;
+  --none: #2A261F;
+}
+
+/* ---- base ---- */
 * { box-sizing: border-box; }
+html { background: var(--bg); }
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--text);
-  font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  color: var(--ink);
+  font-family: "Noto Sans Arabic", system-ui, sans-serif;
   line-height: 1.45;
 }
-#app { max-width: 640px; margin: 0 auto; padding: 12px; }
-
-.visually-hidden {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
+button { font-family: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#app { max-width: 480px; margin: 0 auto; }
 .ltr { direction: ltr; unicode-bidi: isolate; }
-.strong { font-weight: 700; }
-.muted { color: var(--muted); }
+.icon { display: inline-flex; }
+h1, h2 { margin: 0; font-family: "Amiri", serif; font-weight: 700; }
+h1 { font-size: 26px; line-height: 1.2; }
+h2 { font-size: 21px; line-height: 1.3; display: flex; align-items: center; gap: 6px; }
+.hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
 
-/* ---- route card ---- */
-.route {
-  background: var(--card);
-  border-radius: 18px;
-  overflow: hidden;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
-}
-.route-header { color: #fff; padding: 14px 16px; background: var(--purple); }
-.route-RUH-CAI .route-header { background: var(--green); }
-.route-RUH-CAI { --bar: #e7f2ea; --bar-text: var(--green); }
-.route-header h2 { margin: 0; font-size: 1.25rem; display: inline; }
-.route-code { margin: 0 8px; opacity: 0.85; font-size: 0.85rem; }
-.updated { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.85; }
+.page { padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 22px; }
+.block { display: flex; flex-direction: column; gap: 8px; }
 
-.card-section { padding: 12px 16px 4px; }
-.card-section + .card-section { border-top: 1px solid var(--line); }
-.fare-cards { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.fare-card {
-  flex: 1 1 8.5rem; min-width: 0; display: flex; flex-direction: column; gap: 2px;
-  padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
-}
-.fare-card .price { font-weight: 700; font-size: 1.1rem; color: var(--green); }
-.fare-card .checked { font-size: 0.78rem; }
-h3 { margin: 0 0 8px; font-size: 1.05rem; }
-h3 .sub { font-weight: 400; font-size: 0.85rem; color: var(--muted); margin-inline-start: 8px; }
-h4 { margin: 12px 0 6px; font-size: 0.9rem; }
-
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px 6px; text-align: start; border-bottom: 1px solid var(--line); vertical-align: middle; }
-thead th { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
-
-/* ---- schedule ---- */
-.schedule-table th.flight { font-weight: 400; }
-.flight-number { font-weight: 700; }
-.airline { display: block; font-size: 0.8rem; color: var(--muted); }
-.badge {
-  white-space: nowrap;
-  display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 999px;
-  font-size: 0.7rem; background: #fef3c7; color: var(--accent-new);
-}
-.streak strong { display: block; font-size: 0.95rem; }
-.streak .since { display: block; font-size: 0.75rem; color: var(--muted); }
-
-/* ---- history ---- */
-.subtitle { margin: -4px 0 0; font-size: 0.8rem; color: var(--muted); }
-.range { margin: 2px 0 8px; font-size: 0.8rem; font-weight: 600; }
-.table-scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
-.table-scroll:focus-visible { outline: 2px solid var(--purple); }
-.history-table { font-size: 0.85rem; min-width: max-content; }
-.history-table th, .history-table td { padding: 6px 7px; white-space: nowrap; text-align: center; }
-.history-table th.day { text-align: start; position: sticky; inset-inline-start: 0; background: var(--card); }
-.history-table .weekday { display: block; font-weight: 600; font-size: 0.75rem; }
-.history-table .date { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 400; }
-.week-bar th {
-  background: var(--bar); color: var(--bar-text); text-align: start;
-  font-size: 0.8rem; font-weight: 700; padding: 5px 10px; border-radius: 8px;
-  position: sticky; inset-inline-start: 0;
-}
-.cell .symbol { color: var(--muted); }
-.status-cancelled .symbol { color: var(--bad); font-weight: 700; }
-.status-arrived-no-takeoff-time .symbol { color: var(--green); }
-.cell .mark { color: var(--bad); font-weight: 700; margin-inline-start: 1px; }
-.status-arrival-pending .strong { color: var(--muted); }
-
-.legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.78rem; }
-.legend .symbol { display: inline-block; min-width: 1.4em; font-weight: 700; color: var(--muted); }
-.footnotes { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.78rem; }
-.note { font-size: 0.75rem; color: var(--muted); margin: 8px 0 12px; }
-
-footer { text-align: center; font-size: 0.8rem; color: #666; padding: 8px 0 16px; }
-
-.toolbar { display: flex; justify-content: flex-end; padding: 8px 12px 0; }
-.lang-toggle {
-  font: inherit;
-  font-size: 0.85rem;
-  color: #5b2a86;
-  background: #fff;
-  border: 1px solid #5b2a86;
+/* ---- buttons ---- */
+.round, .pill {
+  min-height: 44px;
   border-radius: 999px;
-  padding: 4px 14px;
-  min-height: 32px;
+  border: 1px solid var(--rule);
+  background: transparent;
   cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
+.round { width: 44px; padding: 0; }
+.pill { padding: 0 14px; font-size: 13px; }
+.pill.strong { border-color: var(--ink); font-weight: 600; flex-shrink: 0; }
+
+/* ---- header ---- */
+.page-header { display: flex; flex-direction: column; gap: 10px; }
+.header-top, .header-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.header-title { align-items: flex-end; gap: 10px; }
+.header-tools { display: flex; gap: 6px; }
+.meta { font-size: 12px; color: var(--muted); }
+
+/* ---- summary ---- */
+.summary { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.summary-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 12px 0; border-bottom: 1px solid var(--rule);
+}
+.summary-label { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+.summary-value { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.summary-value .big { font-family: "Amiri", serif; font-size: 28px; font-weight: 700; line-height: 1; }
+.summary-note { font-size: 13px; }
+
+/* ---- timeline ---- */
+.timeline {
+  --lane-h: 26px;
+  position: relative;
+  height: calc(var(--lanes, 1) * var(--lane-h) + 38px);
+  margin-top: 6px;
+}
+.timeline-axis { position: absolute; inset-inline: 0; bottom: 20px; height: 1px; background: var(--ink); }
+.timeline-tick {
+  position: absolute; bottom: 0; inset-inline-start: calc(var(--pos) - 8px);
+  font-size: 11px; color: var(--muted);
+}
+.timeline-dot {
+  position: absolute;
+  bottom: calc(28px + var(--lane) * var(--lane-h));
+  inset-inline-start: calc(var(--pos) - 14px);
+  width: 28px; height: 28px; padding: 0; border: 0; background: transparent;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.timeline-dot::before { content: ""; position: absolute; inset: -8px; } /* 44px touch target */
+.timeline-dot .dot {
+  display: block; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--none); border: 1.5px solid var(--ink2);
+}
+.timeline-dot[data-tracked="false"] .dot { background: var(--dot-empty); border: 1.5px dashed var(--muted); }
+
+/* ---- fares ---- */
+.fares-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.fare {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+  padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13px;
+}
+.fare-price { font-weight: 600; }
+.fare-price.cheapest { font-weight: 700; color: var(--accent); }
+.fare-price.none { color: var(--muted); font-size: 12px; font-weight: 400; }
+
+.footnote { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.footer { text-align: center; font-size: 11px; color: var(--muted); }

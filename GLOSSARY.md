@@ -1,6 +1,6 @@
 # Glossary
 
-- **Route**: one direction of travel, either CAI→RUH or RUH→CAI. The app always shows two routes.
+- **Route**: one direction of travel, either CAI→RUH or RUH→CAI. The page shows one route at a time; the flip button switches to the other, and the choice is remembered on the device.
 - **Flight**: a scheduled service on a route identified by its flight number (e.g. SV310, XY274, F3608). Every airline on the route is kept: Saudia (SV), flynas (XY), flyadeal (F3), EgyptAir (MS), Nile Air (NP), Riyadh Air (RX), Air Cairo (SM), Air Arabia Egypt (E5); others show the name the data source gives.
 - **Scheduled departure**: the timetable departure time, in the origin airport's local time.
 - **Runway takeoff**: the actual time the aircraft left the runway (not gate pushback), in origin local time.
