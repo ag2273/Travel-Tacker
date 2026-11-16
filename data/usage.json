@@ -1,12 +1,12 @@
 {
   "month": "2026-11",
   "aerodatabox": {
-    "units": 16
+    "units": 20
   },
   "serpapi": {
-    "searches": 2
+    "searches": 4
   },
   "aviationstack": {
-    "requests": 4
+    "requests": 12
   }
 }
