@@ -228,7 +228,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
         .map((o) => o.flightNumber)
         .sort(),
     ]),
-  ].filter(isTracked);
+  ];
   const footnotes: Footnote[] = [];
   const history: HistoryWeek[] = [];
   let week: HistoryWeek | undefined;
@@ -319,7 +319,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     history,
     range: { from, to },
     footnotes,
-    untrackedFlights: schedule.filter((r) => !r.tracked).map((r) => r.flightNumber),
+    untrackedFlights: flights.filter((f) => !isTracked(f)),
     punctuality,
     ...(mostPunctual !== undefined && { mostPunctual }),
     elsewhere: Object.fromEntries(Object.entries(elsewhere).filter(([f]) => flights.includes(f))),

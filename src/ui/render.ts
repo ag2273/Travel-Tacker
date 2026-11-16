@@ -131,8 +131,12 @@ function star(on: boolean): HTMLElement {
 
 const isFavourite = (c: Ctx, f: string) => c.ui.favourites.includes(f);
 
-/** A tracked flight whose takeoff the actuals source saw on none of its covered days. */
-const neverObserved = (c: Ctx, f: string) => c.view.punctuality[f]?.observedShare === 0;
+/**
+ * A flight whose takeoff the actuals source saw on none of its covered days, or
+ * whose airline no actuals source reports at all.
+ */
+const neverObserved = (c: Ctx, f: string) =>
+  c.view.punctuality[f]?.observedShare === 0 || c.view.untrackedFlights.includes(f);
 
 /** A tracked flight that a check found flying to or from another airport (status `elsewhere`). */
 const fliesElsewhere = (c: Ctx, f: string) => c.view.elsewhere[f];
@@ -200,7 +204,8 @@ function describe(c: Ctx, f: string): string {
   }
   const p = view.punctuality[f];
   const hasDelays = p?.typicalDelayMinutes !== undefined;
-  if (!info.tracked || !p || (!hasDelays && !p.notObservedDays)) return t.describeUntracked(fare);
+  if (!info.tracked || view.untrackedFlights.includes(f) || !p || (!hasDelays && !p.notObservedDays))
+    return t.describeUntracked(fare);
   return t.describe({
     ...(hasDelays && {
       delays: { typical: p.typicalDelayMinutes!, onTimePercent: Math.round(p.onTimeShare! * 100), worst: p.worstDelayMinutes! },
@@ -428,7 +433,8 @@ function heatmap(c: Ctx): HTMLElement | null {
     }
     label.append(ltr(f));
     name.append(label, el('span', info.time ?? '', 'heat-time'));
-    if (away) name.append(el('span', away, 'heat-where'));
+    const where = away ?? (view.untrackedFlights.includes(f) ? t.uncoveredLine : info.time ? undefined : t.notTomorrowLine);
+    if (where) name.append(el('span', where, 'heat-where'));
     const cells = el('span', undefined, 'heat-cells');
     cells.setAttribute('aria-hidden', 'true');
     for (const { date, cell } of daysOf(view, f).reverse()) {
@@ -572,13 +578,6 @@ function fares(c: Ctx): HTMLElement | null {
   return s;
 }
 
-function untracked(c: Ctx): HTMLElement | null {
-  if (c.view.untrackedFlights.length === 0) return null;
-  const p = el('p', c.t.untrackedNote(c.view.untrackedFlights), 'footnote');
-  p.dataset.slot = 'untracked';
-  return p;
-}
-
 // ---- theme ----
 
 function systemTheme(): Theme {
@@ -645,7 +644,7 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
       favourites(c),
       summary(c),
       timeline(c),
-      ...[heatmap(c), fares(c), untracked(c)].filter((n) => n !== null),
+      ...[heatmap(c), fares(c)].filter((n) => n !== null),
       el('footer', t.footer, 'footer'),
       ...sheet(c),
     );

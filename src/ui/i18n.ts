@@ -83,7 +83,10 @@ export interface Strings {
   faresTitle: string;
   faresHint: string;
   faresChecked: (when: string) => string;
-  untrackedNote: (flights: string[]) => string;
+  /** Under a heat-map flight whose airline no actuals source reports. */
+  uncoveredLine: string;
+  /** Under a heat-map flight not in tomorrow's schedule. */
+  notTomorrowLine: string;
   footer: string;
   loadError: string;
 }
@@ -200,7 +203,7 @@ const ar: Strings = {
     return parts.join(' ');
   },
   describeUntracked: (fare) =>
-    'لا يتوفر مصدر يتابع وقت إقلاعها الفعلي، لذا لا يوجد لها سجل تأخير.' +
+    'لم يُرصد إقلاعها، إذ لا يتوفر حاليًا مصدر مجاني يتابع وقت إقلاع رحلات هذه الشركة، فقد تكون أقلعت دون أن تُرصد.' +
     (fare ? ` أرخص تذكرة على ${fare.airline} غدًا ${fare.price} ر.س.` : ''),
   dayStatus: {
     cancelled: 'أُلغيت',
@@ -248,7 +251,8 @@ const ar: Strings = {
   faresTitle: 'أسعار الذهاب غدًا',
   faresHint: 'أرخص تذكرة مباشرة على الدرجة الاقتصادية لكل شركة، بالريال السعودي',
   faresChecked: (w) => `آخر رصد للأسعار ${w}`,
-  untrackedNote: (f) => `رحلات لا يتوفر لها وقت إقلاع فعلي، فلا تظهر في الخريطة: ${f.join('، ')}`,
+  uncoveredLine: 'لا يغطيها مصدر الإقلاع',
+  notTomorrowLine: 'غير مجدولة غدًا',
   footer: 'البيانات: AeroDataBox',
   loadError: 'تعذّر تحميل البيانات',
 };
@@ -343,7 +347,7 @@ const en: Strings = {
     if (streakDays > 0) parts.push(`Regular for ${enCount(streakDays, 'day')} in a row.`);
     return (parts.join(' ') + enFare(fare)).trim();
   },
-  describeUntracked: (fare) => 'No source tracks its actual takeoff time, so it has no delay record.' + enFare(fare),
+  describeUntracked: (fare) => 'Its takeoff was not observed: no free source currently tracks this airline\'s takeoff times, so it may have flown unseen.' + enFare(fare),
   dayStatus: {
     cancelled: 'Cancelled',
     'arrived-no-takeoff-time': 'Arrived',
@@ -390,7 +394,8 @@ const en: Strings = {
   faresTitle: "Tomorrow's one-way fares",
   faresHint: 'Cheapest direct economy fare per airline, in Saudi riyals',
   faresChecked: (w) => `Fares checked ${w}`,
-  untrackedNote: (f) => `Flights with no actual takeoff time, so not on the heat map: ${f.join(', ')}`,
+  uncoveredLine: 'No takeoff source covers it',
+  notTomorrowLine: 'Not scheduled tomorrow',
   footer: 'Data: AeroDataBox',
   loadError: 'Could not load data',
 };

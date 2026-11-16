@@ -228,6 +228,7 @@ export interface RouteView {
   range: { from: LocalDate; to: LocalDate };
   footnotes: Footnote[];
   /** Scheduled flights without tracking data, in schedule order. */
+  /** History flights whose airline no actuals source reports: shown last, as never observed. */
   untrackedFlights: string[];
   /** Per history flight with at least one delay or covered day. */
   punctuality: Record<string, Punctuality>;
