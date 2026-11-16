@@ -173,6 +173,27 @@ describe('renderApp delay vs schedule', () => {
     expect(text(slot(root, 'summary'))).toContain('أكثر الرحلات التزامًا XY269 10:35 · عادةً +21 د');
   });
 
+  it('closes the sheet back on the heat-map row that opened it, without scrolling the page', () => {
+    const root = mount();
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    heatRow(root, 'SV310').click();
+    action(root, 'close').click();
+    // The same flight has a timeline dot higher up the page; focus must not jump to it.
+    expect(document.activeElement).toBe(heatRow(root, 'SV310'));
+    expect(focus.mock.calls.every(([o]) => o?.preventScroll === true)).toBe(true);
+    expect(scrollTo).not.toHaveBeenCalled();
+    focus.mockRestore();
+    scrollTo.mockRestore();
+  });
+
+  it('closes the sheet back on the timeline dot that opened it', () => {
+    const root = mount();
+    dot(root, 'SV310').click();
+    action(root, 'close').click();
+    expect(document.activeElement).toBe(dot(root, 'SV310'));
+  });
+
   it('colours each tracked timeline dot by the flight’s typical delay tier', () => {
     const root = mount();
     expect(dot(root, 'SV310').dataset.tier).toBe('moderate');
