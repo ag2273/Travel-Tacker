@@ -15,13 +15,13 @@ function mount(lang: 'ar' | 'en' = 'ar', options: Parameters<typeof renderApp>[4
 }
 
 const slot = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`[data-slot="${name}"]`);
-/** The visible text, one space between separate text nodes (as a reader sees separate elements). */
+/** The visible text, one space between separate text nodes (as a reader sees separate elements), without bidi marks. */
 function text(node: Element | null): string {
   if (!node) return '';
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   const parts: string[] = [];
   while (walker.nextNode()) parts.push(walker.currentNode.textContent ?? '');
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+  return parts.join(' ').replace(/[\u200E\u200F\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
 }
 const action = (root: HTMLElement, name: string) => root.querySelector<HTMLButtonElement>(`[data-action="${name}"]`)!;
 
@@ -155,3 +155,119 @@ describe('renderApp page', () => {
     expect(page).not.toMatch(/[؀-ۿ]/);
   });
 });
+
+describe('renderApp delay vs schedule', () => {
+  const sheet = (root: HTMLElement) => slot(root, 'sheet');
+  const dot = (root: HTMLElement, f: string) => slot(root, 'timeline')!.querySelector<HTMLButtonElement>(`[data-flight="${f}"]`)!;
+  const heatRow = (root: HTMLElement, f: string) => slot(root, 'heatmap')!.querySelector<HTMLButtonElement>(`[data-flight="${f}"]`)!;
+
+  it('names the most punctual flight with its usual delay', () => {
+    const root = mount();
+    expect(text(slot(root, 'summary'))).toContain('أكثر الرحلات التزامًا SV312 19:55 · عادةً +23 د');
+    action(root, 'flip').click();
+    expect(text(slot(root, 'summary'))).toContain('أكثر الرحلات التزامًا XY269 10:35 · عادةً +21 د');
+  });
+
+  it('colours each tracked timeline dot by the flight’s typical delay tier', () => {
+    const root = mount();
+    expect(dot(root, 'SV310').dataset.tier).toBe('moderate');
+    expect(dot(root, 'RX320').dataset.tier).toBeUndefined();
+    expect(dot(root, 'SV310').getAttribute('aria-label')?.replace('\u200E', '')).toContain('عادةً +34 د');
+  });
+
+  it('shows a 16-day heat map, one row per tracked flight, oldest day first in reading order', () => {
+    const root = mount();
+    const map = slot(root, 'heatmap')!;
+    expect(text(map)).toContain('آخر 16 يومًا في نظرة واحدة');
+    const rows = [...map.querySelectorAll<HTMLElement>('button[data-flight]')];
+    expect(rows.map((r) => r.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'F3608', 'XY272', 'SV312']);
+    const cells = [...heatRow(root, 'SV310').querySelectorAll<HTMLElement>('[data-date]')];
+    expect(cells).toHaveLength(16);
+    expect(cells[0]!.dataset.date).toBe('2026-10-30');
+    expect(cells[15]!.dataset.date).toBe('2026-11-14');
+    expect(cells[15]!.dataset.tier).toBe('moderate'); // +39
+    expect(cells[13]!.dataset.tier).toBe('very-late'); // +139 on 12 Nov
+    expect(cells[0]!.dataset.tier).toBeUndefined(); // unconfirmed: no data
+    const xy270 = [...heatRow(root, 'XY270').querySelectorAll<HTMLElement>('[data-date]')];
+    expect(xy270.find((c) => c.dataset.date === '2026-11-07')?.dataset.tier).toBe('very-late'); // after midnight
+    const cancelled = heatRow(root, 'SV312').querySelector<HTMLElement>('[data-date="2026-11-12"]')!;
+    expect(cancelled.dataset.status).toBe('cancelled');
+    expect(cancelled.textContent).toBe('×');
+    expect(text(map)).toContain('30 أكتوبر');
+    expect(text(map)).toContain('14 نوفمبر');
+    expect(text(map)).toContain('أكثر من 2 س');
+  });
+
+  it('opens a flight sheet from a timeline dot with its description and day cards, and closes it', () => {
+    const root = mount();
+    expect(sheet(root)).toBeNull();
+    dot(root, 'SV310').click();
+    const s = sheet(root)!;
+    expect(s.getAttribute('role')).toBe('dialog');
+    expect(text(s)).toContain('SV310 · 10:35');
+    expect(text(s)).toContain('السعودية');
+    expect(text(s)).toContain(
+      'تقلع عادةً متأخرة 34 دقيقة عن موعدها، ولم تلتزم بالموعد في أي يوم، وكان أسوأ تأخير ساعتين و19 دقيقة. منتظمة منذ 5 أيام متتالية. أرخص تذكرة على السعودية غدًا 1,682 ر.س.',
+    );
+    expect(text(s)).toContain('آخر 16 يومًا، الأحدث أولاً');
+    expect(text(s)).toContain('اسحب لعرض الأيام الأقدم');
+    const days = [...s.querySelectorAll<HTMLElement>('[data-day]')];
+    expect(days).toHaveLength(16);
+    expect(text(days[0]!)).toBe('14 نوفمبر 11:14 +39 د');
+    expect(text(days[2]!)).toBe('12 نوفمبر 12:54 +2 س 19 د');
+    expect(text(days[5]!)).toBe('9 نوفمبر 11:03 +28 د حُوِّلت');
+    expect(text(days[8]!)).toBe('6 نوفمبر — غير موثّق');
+    expect(root.ownerDocument.activeElement?.getAttribute('data-action')).toBe('close');
+
+    action(root, 'close').click();
+    expect(sheet(root)).toBeNull();
+  });
+
+  it('opens the sheet from a heat-map row and closes it from the backdrop or Escape', () => {
+    const root = mount();
+    heatRow(root, 'XY270').click();
+    expect(text(sheet(root))).toContain('XY270 · 13:25');
+    const after = [...sheet(root)!.querySelectorAll<HTMLElement>('[data-day]')].find((d) => d.dataset.day === '2026-11-07')!;
+    expect(text(after)).toBe('7 نوفمبر 00:17 +10 س 52 د');
+    action(root, 'backdrop').click();
+    expect(sheet(root)).toBeNull();
+
+    heatRow(root, 'XY270').click();
+    sheet(root)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(sheet(root)).toBeNull();
+  });
+
+  it('explains that an untracked flight has no delay record', () => {
+    const root = mount();
+    dot(root, 'RX320').click();
+    expect(text(sheet(root))).toContain('لا يتوفر مصدر يتابع وقت إقلاعها الفعلي، لذا لا يوجد لها سجل تأخير.');
+    expect(sheet(root)!.querySelectorAll('[data-day]')).toHaveLength(0);
+  });
+
+  it('labels early and on-time days, cancellations and days without a takeoff time', () => {
+    const root = mount();
+    action(root, 'flip').click();
+    dot(root, 'XY273').click();
+    const day = (d: string) => text(sheet(root)!.querySelector(`[data-day="${d}"]`));
+    expect(day('2026-11-14')).toBe('14 نوفمبر 09:23 +23 د');
+    heatRow(root, 'SV311').click();
+    expect(day('2026-11-13')).toBe('13 نوفمبر — وصلت');
+  });
+
+  it('writes the sheet and heat map in Western digits and in English', () => {
+    const root = mount();
+    dot(root, 'SV310').click();
+    expect(root.textContent).not.toMatch(ARABIC_INDIC_DIGITS);
+
+    const en = mount('en');
+    expect(text(slot(en, 'summary'))).toContain('Most punctual SV312 19:55 · usually +23 min');
+    dot(en, 'SV310').click();
+    const s = text(sheet(en));
+    expect(s).toContain(
+      'Usually takes off 34 minutes late, was never on time, and its worst delay was 2 hours 19 minutes. Regular for 5 days in a row. Cheapest Saudia fare tomorrow: 1,682 SAR.',
+    );
+    expect(text(sheet(en)!.querySelector('[data-day="2026-11-12"]'))).toBe('12 Nov 12:54 +2 h 19 min');
+    expect(text(en)).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});
+

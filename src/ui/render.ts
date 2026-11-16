@@ -1,5 +1,5 @@
-import { buildRouteView, localDateIn } from '../domain';
-import type { FareRow, LocalDate, RouteId, RouteView, ScheduleRow } from '../domain';
+import { buildRouteView, delayTier, localDateIn } from '../domain';
+import type { FareRow, HistoryCell, LocalDate, RouteId, RouteView, ScheduleRow } from '../domain';
 import type { Snapshot } from '../snapshot';
 import { STRINGS } from './i18n';
 import type { Lang, Strings } from './i18n';
@@ -18,7 +18,12 @@ interface UiState {
   route: RouteId;
   /** A manual theme choice; absent while the page follows the system setting. */
   theme?: Theme;
+  /** The flight whose bottom sheet is open. */
+  sheetFlight?: string;
 }
+
+/** A state change, and the element (a CSS selector) to focus once the page is redrawn. */
+type Change = Partial<UiState> & { focus?: string };
 
 interface Ctx {
   t: Strings;
@@ -26,7 +31,7 @@ interface Ctx {
   ui: UiState;
   generatedAt: string;
   fmt: (opts: Intl.DateTimeFormatOptions) => Intl.DateTimeFormat;
-  set: (change: Partial<UiState>) => void;
+  set: (change: Change) => void;
   effectiveTheme: Theme;
 }
 
@@ -40,6 +45,8 @@ const LANE_GAP_MINUTES = 40;
 const ICON = {
   moon: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   sun: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  close: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chevron: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
   flip: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
 };
 
@@ -83,6 +90,30 @@ function section(slot: string, label: string, className = 'block'): HTMLElement 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const airlineName = (t: Strings, code: string, fallback?: string) => t.airline[code] ?? fallback ?? code;
 
+const scheduleRow = (view: RouteView, f: string) => view.schedule.find((r) => r.flightNumber === f);
+const historyDays = (view: RouteView) => view.history.flatMap((w) => w.rows);
+
+/** One flight's history cells, newest first; empty for a flight without a history column. */
+function daysOf(view: RouteView, f: string): { date: LocalDate; cell: HistoryCell }[] {
+  if (!view.historyFlights.includes(f)) return [];
+  return historyDays(view).flatMap((row) => {
+    const cell = row.cells.find((c) => c.flightNumber === f);
+    return cell ? [{ date: row.date, cell }] : [];
+  });
+}
+
+/** Where a flight's sheet or row reads its time and airline: tomorrow's schedule, else its code. */
+function flightInfo(c: Ctx, f: string): { time?: string; airline: string; airlineCode: string; tracked: boolean } {
+  const r = scheduleRow(c.view, f);
+  const code = r?.airline ?? f.slice(0, 2);
+  return {
+    ...(r?.scheduledDeparture && { time: r.scheduledDeparture }),
+    airline: airlineName(c.t, code, r?.airlineName),
+    airlineCode: code,
+    tracked: c.view.historyFlights.includes(f),
+  };
+}
+
 // ---- formatting ----
 
 const asUtcDate = (d: LocalDate) => new Date(`${d}T00:00:00Z`);
@@ -94,6 +125,27 @@ function localDateTime(c: Ctx, instant: string, opts: Intl.DateTimeFormatOptions
 
 function price(c: Ctx, n: number): string {
   return new Intl.NumberFormat(c.t.locale).format(n);
+}
+
+function usually(c: Ctx, f: string): string | undefined {
+  const p = c.view.punctuality[f];
+  return p && c.t.usually(c.t.delay(p.typicalDelayMinutes));
+}
+
+function describe(c: Ctx, f: string): string {
+  const { t, view } = c;
+  const info = flightInfo(c, f);
+  const fareRow = view.fares.find((x) => x.airline === info.airlineCode && x.lowestPriceSar !== undefined);
+  const fare = fareRow && { airline: info.airline, price: price(c, fareRow.lowestPriceSar!) };
+  const p = view.punctuality[f];
+  if (!info.tracked || !p) return t.describeUntracked(fare);
+  return t.describe({
+    typical: p.typicalDelayMinutes,
+    onTimePercent: Math.round(p.onTimeShare * 100),
+    worst: p.worstDelayMinutes,
+    streakDays: scheduleRow(view, f)?.streak.days ?? 0,
+    ...(fare && { fare }),
+  });
 }
 
 // ---- sections ----
@@ -152,6 +204,13 @@ function summary(c: Ctx): HTMLElement {
       ? summaryRow(t.cheapestTomorrow, price(c, cheapest.lowestPriceSar!), `${t.sar} · ${airlineName(t, cheapest.airline, cheapest.airlineName)}`)
       : summaryRow(t.cheapestTomorrow, el('span', t.notAvailable, 'summary-note')),
   );
+  const best = view.mostPunctual;
+  if (best) {
+    const value = ltr(best, 'big');
+    s.append(summaryRow(t.mostPunctual, value, `${scheduleRow(view, best)?.scheduledDeparture ?? ''} · ${usually(c, best)}`));
+  } else {
+    s.append(summaryRow(t.mostPunctual, el('span', t.notEnoughData, 'summary-note')));
+  }
   const tracked = view.schedule.filter((r) => r.tracked).length;
   s.append(summaryRow(t.flightsTomorrow, String(view.schedule.length), t.flightsNote(view.schedule.length, tracked)));
   return s;
@@ -189,14 +248,18 @@ function timeline(c: Ctx): HTMLElement {
   }
   timed.forEach((r, i) => {
     const pos = Math.max(0, Math.min(100, ((minutesOf(r.scheduledDeparture) - TIMELINE_FROM) * 100) / TIMELINE_SPAN));
-    const dot = el('button', undefined, 'timeline-dot');
-    dot.type = 'button';
+    const selector = `[data-slot="timeline"] [data-flight="${r.flightNumber}"]`;
+    const dot = button('timeline-dot', 'open', () => c.set({ sheetFlight: r.flightNumber, focus: selector }));
     dot.dataset.flight = r.flightNumber;
     dot.dataset.tracked = String(r.tracked);
     dot.dataset.lane = String(laneOf[i]);
+    const p = view.punctuality[r.flightNumber];
+    if (r.tracked && p) dot.dataset.tier = delayTier(p.typicalDelayMinutes);
+    if (c.ui.sheetFlight === r.flightNumber) dot.dataset.selected = 'true';
     dot.style.setProperty('--pos', `${pos}%`);
     dot.style.setProperty('--lane', String(laneOf[i]));
-    dot.setAttribute('aria-label', `${r.flightNumber} ${r.scheduledDeparture} ${airlineName(t, r.airline, r.airlineName)}`);
+    const label = [`${r.flightNumber} ${r.scheduledDeparture}`, airlineName(t, r.airline, r.airlineName), r.tracked ? usually(c, r.flightNumber) : t.dayStatus.unconfirmed];
+    dot.setAttribute('aria-label', label.filter(Boolean).join('، '));
     dot.append(el('span', undefined, 'dot'));
     track.append(dot);
   });
@@ -204,6 +267,133 @@ function timeline(c: Ctx): HTMLElement {
   const untimed = view.schedule.filter((r) => r.scheduledDeparture === undefined).map((r) => r.flightNumber);
   if (untimed.length) s.append(el('p', t.timeNotConfirmed(untimed), 'hint'));
   return s;
+}
+
+/** The tier or status a heat-map cell or day card is coloured by. */
+function mark(node: HTMLElement, cell: HistoryCell): void {
+  if (cell.delayMinutes !== undefined) node.dataset.tier = delayTier(cell.delayMinutes);
+  node.dataset.status = cell.status;
+}
+
+function heatmap(c: Ctx): HTMLElement | null {
+  const { t, view } = c;
+  if (view.historyFlights.length === 0) return null;
+  const s = section('heatmap', t.heatTitle(historyDays(view).length));
+  s.append(el('h2', t.heatTitle(historyDays(view).length)), el('p', t.heatHint, 'hint'));
+  const range = el('div', undefined, 'heat-range');
+  range.append(el('span', dayMonth(c, view.range.from)), el('span', dayMonth(c, view.range.to)));
+  const rows = el('div', undefined, 'heat-rows');
+  for (const f of view.historyFlights) {
+    const info = flightInfo(c, f);
+    const selector = `[data-slot="heatmap"] [data-flight="${f}"]`;
+    const row = button('heat-row', 'open', () => c.set({ sheetFlight: f, focus: selector }));
+    row.dataset.flight = f;
+    if (c.ui.sheetFlight === f) row.dataset.selected = 'true';
+    row.setAttribute('aria-label', [`${f} ${info.time ?? ''}`.trim(), usually(c, f)].filter(Boolean).join('، '));
+    const name = el('span', undefined, 'heat-name');
+    const label = el('span', undefined, 'heat-flight');
+    label.append(ltr(f));
+    name.append(label, el('span', info.time ?? '', 'heat-time'));
+    const cells = el('span', undefined, 'heat-cells');
+    cells.setAttribute('aria-hidden', 'true');
+    for (const { date, cell } of daysOf(view, f).reverse()) {
+      const sq = el('span', cell.status === 'cancelled' ? '×' : undefined, 'heat-cell');
+      sq.dataset.date = date;
+      mark(sq, cell);
+      cells.append(sq);
+    }
+    row.append(name, cells);
+    rows.append(row);
+  }
+  const legend = el('div', undefined, 'legend');
+  const items: [string, string][] = [
+    ['on-time', t.legend.onTime],
+    ['moderate', t.legend.moderate],
+    ['late', t.legend.late],
+    ['very-late', t.legend.veryLate],
+    ['cancelled', t.legend.cancelled],
+    ['none', t.legend.noData],
+  ];
+  for (const [key, label] of items) {
+    const item = el('span', undefined, 'legend-item');
+    const sw = el('span', undefined, 'swatch');
+    sw.dataset.key = key;
+    item.append(sw, el('span', label));
+    legend.append(item);
+  }
+  s.append(range, rows, legend);
+  return s;
+}
+
+function dayCard(c: Ctx, date: LocalDate, cell: HistoryCell): HTMLElement {
+  const card = el('div', undefined, 'day-card');
+  card.dataset.day = date;
+  mark(card, cell);
+  card.append(el('span', dayMonth(c, date), 'day-date'));
+  if (cell.takeoffTime) {
+    card.append(ltr(cell.takeoffTime, 'ltr day-time'));
+    if (cell.delayMinutes !== undefined) {
+      const late = cell.delayMinutes > 45;
+      card.append(el('span', c.t.delay(cell.delayMinutes), late ? 'day-delay deep' : 'day-delay'));
+    }
+    if (cell.status === 'diverted') card.append(el('span', c.t.dayStatus.diverted, 'day-delay muted'));
+  } else {
+    card.append(el('span', '—', 'day-time'), el('span', c.t.dayStatus[cell.status] ?? '', 'day-delay muted'));
+  }
+  return card;
+}
+
+/** The last days of a flight as horizontally scrolling cards, with the swipe hint. */
+function dayCards(c: Ctx, f: string): HTMLElement[] {
+  const days = daysOf(c.view, f);
+  if (days.length === 0) return [];
+  const head = el('div', undefined, 'days-head');
+  const hint = el('span', c.t.swipeHint, 'swipe-hint');
+  hint.append(icon(ICON.chevron));
+  head.append(el('span', c.t.daysHeader(days.length)), hint);
+  const wrap = el('div', undefined, 'days-wrap');
+  const scroller = el('div', undefined, 'days');
+  scroller.tabIndex = 0;
+  scroller.setAttribute('aria-label', c.t.daysHeader(days.length));
+  scroller.append(...days.map(({ date, cell }) => dayCard(c, date, cell)), el('span', undefined, 'days-end'));
+  const fade = el('div', undefined, 'days-fade');
+  fade.setAttribute('aria-hidden', 'true');
+  fade.append(icon(ICON.chevron));
+  wrap.append(scroller, fade);
+  return [head, wrap];
+}
+
+function sheet(c: Ctx): HTMLElement[] {
+  const f = c.ui.sheetFlight;
+  if (!f) return [];
+  const { t } = c;
+  const close = () => c.set({ sheetFlight: undefined, focus: `[data-flight="${f}"][data-action="open"]` });
+  const backdrop = button('backdrop', 'backdrop', close);
+  backdrop.setAttribute('aria-label', t.close);
+  backdrop.tabIndex = -1;
+
+  const s = el('section', undefined, 'sheet');
+  s.dataset.slot = 'sheet';
+  s.setAttribute('role', 'dialog');
+  s.setAttribute('aria-modal', 'true');
+  s.setAttribute('aria-label', t.sheetLabel);
+  s.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+  });
+  const info = flightInfo(c, f);
+  const head = el('div', undefined, 'sheet-head');
+  const title = el('div', undefined, 'sheet-title');
+  const name = el('span', undefined, 'sheet-flight');
+  name.append(ltr(f), document.createTextNode(info.time ? ` · ${info.time}` : ''));
+  title.append(name, el('span', info.airline, 'sheet-airline'));
+  const tools = el('div', undefined, 'sheet-tools');
+  const x = button('round', 'close', close);
+  x.setAttribute('aria-label', t.close);
+  x.append(icon(ICON.close));
+  tools.append(x);
+  head.append(title, tools);
+  s.append(el('span', undefined, 'grabber'), head, el('p', describe(c, f), 'sheet-text'), ...dayCards(c, f));
+  return [backdrop, s];
 }
 
 function fareCell(c: Ctx, f: FareRow, cheapest: boolean): HTMLElement {
@@ -289,7 +479,7 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
 
   const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(t.locale, { timeZone: 'UTC', ...opts });
 
-  const draw = (): void => {
+  const draw = (focus?: string): void => {
     const view = views.get(ui.route);
     const effectiveTheme = applyTheme(doc, ui.theme);
     if (!view) {
@@ -303,22 +493,29 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
       header(c, options.onToggleLang),
       summary(c),
       timeline(c),
-      ...[fares(c), untracked(c)].filter((n) => n !== null),
+      ...[heatmap(c), fares(c), untracked(c)].filter((n) => n !== null),
       el('footer', t.footer, 'footer'),
+      ...sheet(c),
     );
     root.replaceChildren(page);
+    if (focus) root.querySelector<HTMLElement>(focus)?.focus();
   };
 
-  function set(change: Partial<UiState>): void {
+  function set(change: Change): void {
     if (change.route && change.route !== ui.route) {
       ui.route = change.route;
       store.setRoute(change.route);
+      delete ui.sheetFlight;
+    }
+    if ('sheetFlight' in change) {
+      if (change.sheetFlight) ui.sheetFlight = change.sheetFlight;
+      else delete ui.sheetFlight;
     }
     if (change.theme) {
       ui.theme = change.theme;
       store.setTheme(change.theme);
     }
-    draw();
+    draw(change.sheetFlight ? '[data-slot="sheet"] [data-action="close"]' : change.focus);
   }
 
   draw();
