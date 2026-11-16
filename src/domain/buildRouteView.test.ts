@@ -412,6 +412,49 @@ describe('buildRouteView untracked flights', () => {
   });
 });
 
+describe('buildRouteView dormant flights', () => {
+  const sched = (flightNumber: string) =>
+    obs({ flightNumber, scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T10:00:00Z' });
+  const actual = (flightNumber: string) =>
+    obs({ flightNumber, scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true, source: 'aviationstack' });
+  const fare = (airline: string, travelDate = '2026-11-16') => ({
+    airline,
+    airlineName: airline,
+    lowestPriceSar: 900,
+    travelDate,
+    checkedAt: '2026-11-15T21:30:00Z',
+  });
+  const data = (fares: ReturnType<typeof fare>[]) => ({
+    ...cairo([sched('SV310'), sched('RX320'), sched('E5410'), actual('SV310')], { RX320: '2026-10-01', E5410: '2026-10-01' }),
+    fares,
+  });
+
+  it('hides an untracked flight whose airline has no fare tomorrow from the schedule, fares and history', () => {
+    const view = buildRouteView(data([fare('SV')]), TODAY);
+    expect(view.schedule.map((r) => r.flightNumber)).toEqual(['SV310']);
+    expect(view.fares.map((f) => f.airline)).toEqual(['SV']);
+    expect(view.historyFlights).toEqual(['SV310']);
+    expect(view.untrackedFlights).toEqual([]);
+  });
+
+  it('shows it again once its airline has a fare tomorrow', () => {
+    const view = buildRouteView(data([fare('SV'), fare('RX')]), TODAY);
+    expect(view.schedule.map((r) => r.flightNumber)).toEqual(['RX320', 'SV310']);
+    expect(view.untrackedFlights).toEqual(['RX320']);
+  });
+
+  it('shows it again once an actuals source reports its airline', () => {
+    const view = buildRouteView({ ...data([fare('SV')]), observations: [...data([]).observations, actual('E5410')] }, TODAY);
+    expect(view.schedule.map((r) => r.flightNumber)).toContain('E5410');
+    expect(view.untrackedFlights).toEqual([]);
+  });
+
+  it('hides nothing when there is no fare search for tomorrow', () => {
+    const view = buildRouteView(data([fare('SV', '2026-11-15')]), TODAY);
+    expect(view.untrackedFlights).toEqual(['E5410', 'RX320']);
+  });
+});
+
 describe('buildRouteView delay vs schedule', () => {
   /** One operation day: scheduled at `sched` UTC and off the runway `late` minutes later. */
   const day = (flightNumber: string, date: string, sched: string, late: number | null) =>

@@ -86,13 +86,13 @@ describe('renderApp page', () => {
     expect(text(timeline)).toContain('SV311');
   });
 
-  it('lists every fare in a grid, cheapest emphasised, airlines without a fare as not available', () => {
+  it('lists every fare in a grid, cheapest emphasised', () => {
     const fares = slot(mount(), 'fares')!;
     expect(text(fares)).toContain('أسعار الذهاب غدًا');
     const rows = [...fares.querySelectorAll<HTMLElement>('[data-airline]')];
     expect(rows.map((r) => r.dataset.airline)).toEqual(['NP', 'XY', 'F3', 'SV', 'RX']);
     expect(text(rows[3]!)).toBe('السعودية 1,682');
-    expect(text(rows[4]!)).toBe('طيران الرياض غير متاح');
+    expect(text(rows[4]!)).toBe('طيران الرياض 1,950');
     expect(rows.filter((r) => r.dataset.cheapest === 'true').map((r) => r.dataset.airline)).toEqual(['NP']);
   });
 
@@ -155,7 +155,7 @@ describe('renderApp page', () => {
     expect(text(action(root, 'flip'))).toBe('Riyadh → Cairo');
     expect(text(slot(root, 'summary'))).toContain('Cheapest fare tomorrow 799 SAR · Nile Air');
     expect(text(slot(root, 'summary'))).toContain('10 direct flights, 8 with takeoff tracking');
-    expect(text(slot(root, 'fares'))).toContain('Riyadh Air Not available');
+    expect(text(slot(root, 'fares'))).toContain('Riyadh Air 1,950');
     expect(page).toContain('Data: AeroDataBox');
     expect(page).not.toMatch(/[؀-ۿ]/);
   });

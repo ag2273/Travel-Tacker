@@ -182,6 +182,10 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
   const routeHasActuals = inWindow.some(isActual);
   const trackedAirlines = new Set(inWindow.filter(isActual).map((o) => airlineOf(o.flightNumber)));
   const isTracked = (flightNumber: string) => !routeHasActuals || trackedAirlines.has(airlineOf(flightNumber));
+  // Dormant: untracked and unpriced in tomorrow's fare search. Hidden until a fare or a takeoff fact appears.
+  const pricedAirlines = new Set((input.fares ?? []).filter((f) => f.travelDate === tomorrow).map((f) => f.airline));
+  const isDormant = (flightNumber: string) =>
+    pricedAirlines.size > 0 && !isTracked(flightNumber) && !pricedAirlines.has(airlineOf(flightNumber));
 
   // The day tracking began: every flight seen then is part of the baseline, not "new".
   const trackingStart = Object.values(input.firstSeen).sort()[0];
@@ -189,7 +193,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     input.firstSeen[flightNumber] === today && trackingStart !== undefined && trackingStart < today;
 
   const schedule = [...byKey.values()]
-    .filter((o) => o.scheduledDate === tomorrow && !o.notOperating)
+    .filter((o) => o.scheduledDate === tomorrow && !o.notOperating && !isDormant(o.flightNumber))
     .sort(
       (a, b) =>
         (a.scheduledDepartureUtc ? Date.parse(a.scheduledDepartureUtc) : Infinity) -
@@ -226,6 +230,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
       ...[...byKey.values()]
         .filter((o) => o.scheduledDate >= from && o.scheduledDate <= to)
         .map((o) => o.flightNumber)
+        .filter((f) => !isDormant(f))
         .sort(),
     ]),
   ];
