@@ -1,6 +1,7 @@
 import { addDays, toLocal, weekday } from './time';
 import type {
   AirlineCode,
+  DelayTier,
   FareRow,
   Footnote,
   HistoryCell,
@@ -8,6 +9,7 @@ import type {
   LocalDate,
   Observation,
   OperationStatus,
+  Punctuality,
   RouteData,
   RouteView,
   ScheduleRow,
@@ -16,6 +18,32 @@ import type {
 
 /** Number of operation days (ending yesterday) shown in the history. */
 const HISTORY_DAYS = 16;
+
+/** A typical delay needs at least this many days to make a flight "most punctual". */
+const MIN_SAMPLE_DAYS = 8;
+/** The highest delay, in minutes, that still counts as on time. */
+const ON_TIME_MINUTES = 15;
+
+/** The tier of a delay vs schedule, in minutes. */
+export function delayTier(minutes: number): DelayTier {
+  if (minutes < 0) return 'early';
+  if (minutes <= ON_TIME_MINUTES) return 'on-time';
+  if (minutes <= 45) return 'moderate';
+  if (minutes <= 120) return 'late';
+  return 'very-late';
+}
+
+function punctualityOf(delays: number[]): Punctuality {
+  const sorted = [...delays].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const median = sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  return {
+    typicalDelayMinutes: Math.round(median),
+    onTimeShare: delays.filter((d) => d <= ON_TIME_MINUTES).length / delays.length,
+    worstDelayMinutes: sorted[sorted.length - 1]!,
+    sampleDays: delays.length,
+  };
+}
 
 /** Statuses where both takeoff and arrival are confirmed with no diversion: they extend a streak. */
 const DIRECT: ReadonlySet<OperationStatus> = new Set(['confirmed', 'arrived-no-takeoff-time']);
@@ -172,6 +200,8 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
       if (o?.runwayTakeoffUtc) {
         const takeoff = toLocal(o.runwayTakeoffUtc, tz);
         cell.takeoffTime = takeoff.time;
+        if (o.scheduledDepartureUtc)
+          cell.delayMinutes = Math.round((Date.parse(o.runwayTakeoffUtc) - Date.parse(o.scheduledDepartureUtc)) / 60_000);
         if (takeoff.date > date) {
           cell.footnote = '*';
           footnotes.push({
@@ -200,6 +230,26 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     week.rows.push({ date, cells });
   }
 
+  const delays = new Map<string, number[]>();
+  for (const week of history)
+    for (const row of week.rows)
+      for (const c of row.cells)
+        if (c.delayMinutes !== undefined) delays.set(c.flightNumber, [...(delays.get(c.flightNumber) ?? []), c.delayMinutes]);
+  const punctuality: Record<string, Punctuality> = {};
+  for (const [flightNumber, d] of delays) punctuality[flightNumber] = punctualityOf(d);
+
+  // Most punctual among tomorrow's flights; ties keep schedule order (the sort is stable).
+  const candidates = schedule.flatMap((r) => {
+    const p = punctuality[r.flightNumber];
+    return p ? [{ flightNumber: r.flightNumber, ...p }] : [];
+  });
+  const enough = candidates.filter((x) => x.sampleDays >= MIN_SAMPLE_DAYS);
+  const mostPunctual = (
+    enough.length
+      ? enough.sort((a, b) => a.typicalDelayMinutes - b.typicalDelayMinutes)
+      : candidates.sort((a, b) => b.sampleDays - a.sampleDays)
+  )[0]?.flightNumber;
+
   return {
     id: input.id,
     origin: input.origin,
@@ -214,5 +264,7 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     range: { from, to },
     footnotes,
     untrackedFlights: schedule.filter((r) => !r.tracked).map((r) => r.flightNumber),
+    punctuality,
+    ...(mostPunctual !== undefined && { mostPunctual }),
   };
 }

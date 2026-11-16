@@ -22,32 +22,36 @@ function saveLang(lang: Lang): void {
   }
 }
 
-function applyLang(lang: Lang, toggle: HTMLButtonElement): void {
+function applyLang(lang: Lang): void {
   const html = document.documentElement;
   html.lang = lang;
   html.dir = lang === 'en' ? 'ltr' : 'rtl';
-  toggle.textContent = lang === 'en' ? 'العربية' : 'English';
-  toggle.lang = lang === 'en' ? 'ar' : 'en';
 }
 
-// The collector (T3) writes the real snapshot to public/data/snapshot.json.
+/** `?now=2026-11-15T06:00:00Z` shows the page as of that instant (for checking a snapshot); otherwise the real clock. */
+function pageNow(): Date {
+  const param = new URLSearchParams(location.search).get('now');
+  const d = param ? new Date(param) : new Date();
+  return Number.isNaN(d.getTime()) ? new Date() : d;
+}
+
+// The collector writes the real snapshot to public/data/snapshot.json.
 async function main(): Promise<void> {
   const root = document.getElementById('app')!;
-  const toggle = document.getElementById('lang-toggle') as HTMLButtonElement;
   let lang = loadLang();
   let snapshot: Snapshot | undefined;
 
   const show = (): void => {
-    applyLang(lang, toggle);
-    if (snapshot) renderApp(root, snapshot, new Date(), lang);
+    applyLang(lang);
+    if (snapshot) renderApp(root, snapshot, pageNow(), lang, { onToggleLang: toggleLang });
     else if (root.dataset.failed) root.textContent = STRINGS[lang].loadError;
   };
-  toggle.addEventListener('click', () => {
+  function toggleLang(): void {
     lang = lang === 'en' ? 'ar' : 'en';
     saveLang(lang);
     show();
-  });
-  applyLang(lang, toggle);
+  }
+  applyLang(lang);
 
   try {
     const res = await fetch('data/snapshot.json');
@@ -57,6 +61,8 @@ async function main(): Promise<void> {
     root.dataset.failed = '1';
   }
   show();
+  // Follow a change of the system theme while the page is open.
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', show);
 }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

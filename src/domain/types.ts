@@ -129,6 +129,11 @@ export interface HistoryCell {
   status: OperationStatus;
   /** Runway takeoff, origin local; may fall on a later date than the row (see footnote). */
   takeoffTime?: LocalTime;
+  /**
+   * Delay vs schedule: runway takeoff minus scheduled departure, in whole minutes
+   * (negative when early). Absent unless both times are known.
+   */
+  delayMinutes?: number;
   footnote?: FootnoteMarker;
 }
 
@@ -143,6 +148,20 @@ export interface HistoryWeek {
   to: LocalDate;
   rows: HistoryRow[];
 }
+
+/** How punctual a flight was over the history days that have a delay. */
+export interface Punctuality {
+  /** Median delay, rounded to whole minutes. */
+  typicalDelayMinutes: number;
+  /** Share (0–1) of those days with a delay of at most 15 minutes. */
+  onTimeShare: number;
+  worstDelayMinutes: number;
+  /** Number of history days that have a delay. */
+  sampleDays: number;
+}
+
+/** Delay tiers: up to 15 min on time; 16–45; 46 min–2 h; over 2 h. A negative delay is early. */
+export type DelayTier = 'early' | 'on-time' | 'moderate' | 'late' | 'very-late';
 
 export interface RouteView {
   id: RouteId;
@@ -163,4 +182,8 @@ export interface RouteView {
   footnotes: Footnote[];
   /** Scheduled flights without tracking data, in schedule order. */
   untrackedFlights: string[];
+  /** Per history flight with at least one delay. */
+  punctuality: Record<string, Punctuality>;
+  /** Tomorrow's flight with the lowest typical delay over at least 8 days (or else the most days). */
+  mostPunctual?: string;
 }

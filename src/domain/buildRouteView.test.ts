@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRouteView } from './index';
+import { buildRouteView, delayTier } from './index';
 import type { HistoryCell, Observation, RouteData, RouteView } from './index';
 
 const TODAY = '2026-11-15';
@@ -409,5 +409,116 @@ describe('buildRouteView untracked flights', () => {
   it('excludes untracked flights from the history columns', () => {
     const view = buildRouteView(cairo([sched('SV310'), sched('RX320'), actual('SV310')], firstSeen), TODAY);
     expect(view.historyFlights).toEqual(['SV310']);
+  });
+});
+
+describe('buildRouteView delay vs schedule', () => {
+  /** One operation day: scheduled at `sched` UTC and off the runway `late` minutes later. */
+  const day = (flightNumber: string, date: string, sched: string, late: number | null) =>
+    obs({
+      flightNumber,
+      scheduledDate: date,
+      scheduledDepartureUtc: `${date}T${sched}:00Z`,
+      ...(late !== null && {
+        runwayTakeoffUtc: new Date(Date.parse(`${date}T${sched}:00Z`) + late * 60_000).toISOString().replace('.000', ''),
+        arrived: true,
+      }),
+    });
+  const tomorrow = (flightNumber: string, sched = '08:35') => day(flightNumber, '2026-11-16', sched, null);
+  const nov = (flightNumber: string, delays: (number | null)[], sched = '08:35') =>
+    delays.map((late, i) => day(flightNumber, `2026-11-${String(14 - i).padStart(2, '0')}`, sched, late));
+
+  it('gives each day its delay in whole minutes: runway takeoff minus scheduled departure', () => {
+    const view = buildRouteView(
+      cairo([obs({ flightNumber: 'SV310', scheduledDate: '2026-11-14', scheduledDepartureUtc: '2026-11-14T08:35:00Z', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true })]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-14', 'SV310')).toEqual({ flightNumber: 'SV310', status: 'confirmed', takeoffTime: '11:14', delayMinutes: 39 });
+  });
+
+  it('counts a takeoff after midnight against its scheduled day', () => {
+    const view = buildRouteView(
+      cairo([obs({ flightNumber: 'XY270', scheduledDate: '2026-11-07', scheduledDepartureUtc: '2026-11-07T11:25:00Z', runwayTakeoffUtc: '2026-11-07T22:17:00Z', arrived: true })]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-07', 'XY270')?.delayMinutes).toBe(652);
+  });
+
+  it('is negative for an early takeoff', () => {
+    const view = buildRouteView(cairo(nov('SV310', [-3])), TODAY);
+    expect(cell(view, '2026-11-14', 'SV310')?.delayMinutes).toBe(-3);
+  });
+
+  it('has no delay when the scheduled departure or the takeoff is unknown', () => {
+    const view = buildRouteView(
+      cairo([
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true }),
+        obs({ flightNumber: 'SV310', scheduledDate: '2026-11-13', scheduledDepartureUtc: '2026-11-13T08:35:00Z', arrived: true }),
+      ]),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-14', 'SV310')).not.toHaveProperty('delayMinutes');
+    expect(cell(view, '2026-11-13', 'SV310')).not.toHaveProperty('delayMinutes');
+  });
+
+  it('summarises each flight: median delay, share within 15 minutes, worst delay and sample days', () => {
+    const view = buildRouteView(cairo([...nov('SV310', [10, 40, 20, null, 139, -2])]), TODAY);
+    expect(view.punctuality.SV310).toEqual({ typicalDelayMinutes: 20, onTimeShare: 0.4, worstDelayMinutes: 139, sampleDays: 5 });
+  });
+
+  it('takes the mean of the two middle delays as the median of an even sample, rounded', () => {
+    const view = buildRouteView(cairo(nov('SV310', [10, 40, 21, 30])), TODAY);
+    expect(view.punctuality.SV310?.typicalDelayMinutes).toBe(26);
+  });
+
+  it('has no punctuality for a flight without any delay', () => {
+    const view = buildRouteView(cairo([tomorrow('SV310'), ...nov('SV310', [null, null])]), TODAY);
+    expect(view.punctuality).not.toHaveProperty('SV310');
+  });
+
+  it('names as most punctual the flight of tomorrow with the lowest typical delay over at least 8 days', () => {
+    const eight = (d: number) => Array<number>(8).fill(d);
+    const view = buildRouteView(
+      cairo([
+        tomorrow('SV310'),
+        tomorrow('XY270', '11:25'),
+        tomorrow('XY274', '10:10'),
+        ...nov('SV310', eight(30)),
+        ...nov('XY270', eight(12), '11:25'),
+        // Lower, but over too few days to count.
+        ...nov('XY274', [1, 1, 1], '10:10'),
+        // Not flying tomorrow.
+        ...nov('SV312', eight(0), '17:55'),
+      ]),
+      TODAY,
+    );
+    expect(view.mostPunctual).toBe('XY270');
+  });
+
+  it('falls back to the flight with the most days when none has 8', () => {
+    const view = buildRouteView(
+      cairo([tomorrow('SV310'), tomorrow('XY270', '11:25'), ...nov('SV310', [30, 30, 30]), ...nov('XY270', [5, 5], '11:25')]),
+      TODAY,
+    );
+    expect(view.mostPunctual).toBe('SV310');
+  });
+
+  it('names no most punctual flight without any delay', () => {
+    expect(buildRouteView(cairo([tomorrow('SV310')]), TODAY).mostPunctual).toBeUndefined();
+  });
+});
+
+describe('delayTier', () => {
+  it.each([
+    [-3, 'early'],
+    [0, 'on-time'],
+    [15, 'on-time'],
+    [16, 'moderate'],
+    [45, 'moderate'],
+    [46, 'late'],
+    [120, 'late'],
+    [121, 'very-late'],
+  ] as const)('puts %i minutes in %s', (minutes, tier) => {
+    expect(delayTier(minutes)).toBe(tier);
   });
 });
