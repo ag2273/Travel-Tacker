@@ -90,5 +90,14 @@ export function spendActuals(usage: Usage, now: Date): Usage {
 
 /** Whether one more AviationStack per-flight check stays within {@link FLIGHT_CHECK_CAP} this month; spend it with {@link spendActuals}. */
 export function mayCheckFlight(usage: Usage, now: Date): boolean {
-  return spentRequests(usage, now) + 1 <= FLIGHT_CHECK_CAP;
+  return spentRequests(usage, now) + 1 + routeReserve(now) <= FLIGHT_CHECK_CAP;
+}
+
+/**
+ * AviationStack requests the daily route queries still need after today this
+ * month (2 a day), so that per-flight checks never crowd them out.
+ */
+function routeReserve(now: Date): number {
+  const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  return 2 * (daysInMonth - now.getUTCDate());
 }
