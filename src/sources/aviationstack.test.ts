@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import asCaiRuh from './fixtures/as-cai-ruh.json';
 import asRuhCai from './fixtures/as-ruh-cai.json';
-import { parseFlights } from './aviationstack';
+import asSv417 from './fixtures/as-flight-sv417.json';
+import asXy264 from './fixtures/as-flight-xy264.json';
+import asXy267 from './fixtures/as-flight-xy267.json';
+import asXy268 from './fixtures/as-flight-xy268.json';
+import { parseFlightCheck, parseFlights } from './aviationstack';
 
 const AT = '2026-11-15T22:30:00Z';
 
@@ -108,5 +112,66 @@ describe('parseFlights', () => {
     const error = { error: { code: 'invalid_access_key', message: 'You have not supplied a valid API Access Key.' } };
     expect(() => parseFlights(error, { observedAt: AT })).toThrow(/invalid_access_key/);
     expect(() => parseFlights({ pagination: {} }, { observedAt: AT })).toThrow();
+  });
+});
+
+describe('parseFlightCheck (one flight number, /v1/flights?flight_iata=…)', () => {
+  const CAI_RUH = { flightNumber: 'XY268', origin: 'CAI', destination: 'RUH', observedAt: AT } as const;
+
+  it('records a flight that really flies to another airport, with its latest takeoff in departure local time', () => {
+    // Recorded: 15 Nov CAI→ELQ landed, scheduled 15:10, runway 15:16 Cairo; 16 Nov still scheduled.
+    expect(parseFlightCheck(asXy268, CAI_RUH)).toEqual({
+      onRoute: [],
+      elsewhere: {
+        depIata: 'CAI',
+        arrIata: 'ELQ',
+        observedDate: '2026-11-16',
+        lastTakeoff: { date: '2026-11-15', scheduled: '15:10', runway: '15:16' },
+      },
+    });
+  });
+
+  it('records a flight that really departs from another airport, skipping codeshares', () => {
+    // Recorded: SV417 MED→CAI, 15 Nov scheduled 12:35, runway 12:58 Madinah (two codeshare rows per day).
+    expect(parseFlightCheck(asSv417, { flightNumber: 'SV417', origin: 'RUH', destination: 'CAI', observedAt: AT })).toEqual({
+      onRoute: [],
+      elsewhere: {
+        depIata: 'MED',
+        arrIata: 'CAI',
+        observedDate: '2026-11-16',
+        lastTakeoff: { date: '2026-11-15', scheduled: '12:35', runway: '12:58' },
+      },
+    });
+    expect(parseFlightCheck(asXy267, { flightNumber: 'XY267', origin: 'RUH', destination: 'CAI', observedAt: AT }).elsewhere).toMatchObject({
+      depIata: 'ELQ',
+      lastTakeoff: { date: '2026-11-15', scheduled: '12:25', runway: '12:33' },
+    });
+  });
+
+  it('reads rows on the tracked route as ordinary actuals observations', () => {
+    const onRoute = { ...asXy268, data: asXy268.data.map((r) => ({ ...r, arrival: { ...r.arrival, iata: 'RUH', timezone: 'Asia/Riyadh' } })) };
+    const result = parseFlightCheck(onRoute, CAI_RUH);
+    expect(result.elsewhere).toBeUndefined();
+    expect(result.onRoute.find((o) => o.scheduledDate === '2026-11-15')).toMatchObject({
+      flightNumber: 'XY268',
+      scheduledDepartureUtc: '2026-11-15T13:10:00Z',
+      runwayTakeoffUtc: '2026-11-15T13:16:00Z',
+      source: 'aviationstack',
+      observedAt: AT,
+    });
+  });
+
+  it('has neither when the flight number is not found', () => {
+    expect(parseFlightCheck(asXy264, { ...CAI_RUH, flightNumber: 'XY264' })).toEqual({ onRoute: [] });
+  });
+
+  it('leaves the last takeoff out when no row elsewhere has a takeoff yet, and ignores other flight numbers', () => {
+    const scheduledOnly = { data: asXy268.data.filter((r) => r.flight_status === 'scheduled') };
+    expect(parseFlightCheck(scheduledOnly, CAI_RUH)).toEqual({ onRoute: [], elsewhere: { depIata: 'CAI', arrIata: 'ELQ', observedDate: '2026-11-16' } });
+    expect(parseFlightCheck(asXy268, { ...CAI_RUH, flightNumber: 'XY270' })).toEqual({ onRoute: [] });
+  });
+
+  it('throws on an error response', () => {
+    expect(() => parseFlightCheck({ error: { code: 'usage_limit_reached' } }, CAI_RUH)).toThrow(/usage_limit_reached/);
   });
 });

@@ -2,6 +2,7 @@ import { addDays, toLocal, weekday } from './time';
 import type {
   AirlineCode,
   DelayTier,
+  ElsewhereView,
   FareRow,
   Footnote,
   HistoryCell,
@@ -91,6 +92,8 @@ function mergeObservations(observations: Observation[]): Map<string, Observation
 /** The one source that only supplies schedules; every other source reports actual operations. */
 const SCHEDULE_ONLY_SOURCE = 'aerodatabox';
 
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
 function airlineOf(flightNumber: string): AirlineCode {
   return flightNumber.slice(0, 2);
 }
@@ -113,13 +116,39 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     input.observations.filter((o) => o.source !== SCHEDULE_ONLY_SOURCE).map((o) => `${o.flightNumber}|${o.scheduledDate}`),
   );
 
+  const from = addDays(today, -HISTORY_DAYS);
+  const to = addDays(today, -1);
+
+  // Flies elsewhere: a check found it between other airports, and the actuals source never saw it on the route in the history.
+  const seenOnRoute = new Set(
+    input.observations
+      .filter((o) => o.scheduledDate >= from && o.scheduledDate <= to && (isActual(o) || (o.source !== SCHEDULE_ONLY_SOURCE && o.diverted)))
+      .map((o) => o.flightNumber),
+  );
+  const elsewhere: Record<string, ElsewhereView> = {};
+  for (const [flightNumber, check] of Object.entries(input.flightChecks ?? {})) {
+    const fact = check.elsewhere;
+    if (!fact || seenOnRoute.has(flightNumber)) continue;
+    const end = fact.depIata !== input.origin ? 'origin' : 'destination';
+    const view: ElsewhereView = { airport: end === 'origin' ? fact.depIata : fact.arrIata, end };
+    const last = fact.lastTakeoff;
+    if (last) {
+      let delayMinutes = minutesOf(last.runway) - minutesOf(last.scheduled);
+      // A takeoff after local midnight still counts against its scheduled day.
+      if (delayMinutes < -12 * 60) delayMinutes += 24 * 60;
+      view.lastTakeoff = { date: last.date, time: last.runway, scheduled: last.scheduled, delayMinutes };
+    }
+    elsewhere[flightNumber] = view;
+  }
+
   const operation = (flightNumber: string, date: LocalDate) => {
     const key = `${flightNumber}|${date}`;
     const o = byKey.get(key);
     const firstSeen = input.firstSeen[flightNumber];
     const scheduled = firstSeen === undefined || date >= firstSeen;
     let status = statusOf(o, scheduled);
-    if (status === 'unconfirmed' && coveredDates.has(date) && !reportedByActuals.has(key)) status = 'not-observed';
+    if (status === 'unconfirmed' && coveredDates.has(date) && !reportedByActuals.has(key))
+      status = flightNumber in elsewhere ? 'elsewhere' : 'not-observed';
     return { o, status };
   };
 
@@ -191,8 +220,6 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
   }
   const fares = [...priced, ...[...unpriced.values()].sort((a, b) => a.airline.localeCompare(b.airline))];
 
-  const from = addDays(today, -HISTORY_DAYS);
-  const to = addDays(today, -1);
   const flights = [
     ...new Set([
       ...schedule.map((r) => r.flightNumber),
@@ -295,5 +322,6 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     untrackedFlights: schedule.filter((r) => !r.tracked).map((r) => r.flightNumber),
     punctuality,
     ...(mostPunctual !== undefined && { mostPunctual }),
+    elsewhere: Object.fromEntries(Object.entries(elsewhere).filter(([f]) => flights.includes(f))),
   };
 }

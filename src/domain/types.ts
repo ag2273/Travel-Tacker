@@ -52,6 +52,28 @@ export interface Fare {
   checkedAt: UtcInstant;
 }
 
+/**
+ * A route flight that a per-flight check found flying between other airports
+ * (e.g. XY268 listed as CAI→RUH but flying CAI→ELQ). Times are wall-clock at
+ * `depIata`.
+ */
+export interface ElsewhereFact {
+  /** The real airports, IATA codes; one of them is the route's own end. */
+  depIata: string;
+  arrIata: string;
+  /** The latest scheduled date (departure local) among the rows elsewhere. */
+  observedDate: LocalDate;
+  /** The latest of those days with a runway takeoff; absent until one is seen. */
+  lastTakeoff?: { date: LocalDate; scheduled: LocalTime; runway: LocalTime };
+}
+
+/** The last per-flight check of a never-observed flight (see GLOSSARY: Flight check). */
+export interface FlightCheck {
+  checkedAt: UtcInstant;
+  /** Present once a check found the flight flying elsewhere; kept when a later check finds no rows. */
+  elsewhere?: ElsewhereFact;
+}
+
 /** Everything persisted for one route: the input of `buildRouteView`. */
 export interface RouteData {
   id: RouteId;
@@ -64,6 +86,8 @@ export interface RouteData {
   observations: Observation[];
   /** Latest fares search (absent in snapshots written before fares existed). */
   fares?: Fare[];
+  /** Per-flight checks by flight number (absent until the first one). */
+  flightChecks?: Record<string, FlightCheck>;
 }
 
 export type OperationStatus =
@@ -74,6 +98,7 @@ export type OperationStatus =
   | 'diverted'
   | 'unconfirmed'
   | 'not-observed'
+  | 'elsewhere'
   | 'not-scheduled';
 
 export type FootnoteMarker = '*' | '†';
@@ -172,6 +197,16 @@ export interface Punctuality {
   observedShare?: number;
 }
 
+/** A flight that a check found flying between other airports, as the page shows it. */
+export interface ElsewhereView {
+  /** IATA code of the airport it really departs from (`end: 'origin'`) or flies to (`end: 'destination'`). */
+  airport: string;
+  /** Which end of the route it does not serve. */
+  end: 'origin' | 'destination';
+  /** The latest takeoff the check saw, wall-clock at the real departure airport. */
+  lastTakeoff?: { date: LocalDate; time: LocalTime; scheduled: LocalTime; delayMinutes: number };
+}
+
 /** Delay tiers: up to 15 min on time; 16–45; 46 min–2 h; over 2 h. A negative delay is early. */
 export type DelayTier = 'early' | 'on-time' | 'moderate' | 'late' | 'very-late';
 
@@ -198,4 +233,6 @@ export interface RouteView {
   punctuality: Record<string, Punctuality>;
   /** Tomorrow's flight with the lowest typical delay over at least 8 days (or else the most days). */
   mostPunctual?: string;
+  /** History flights with status `elsewhere`, by flight number (see GLOSSARY: Flies elsewhere). */
+  elsewhere: Record<string, ElsewhereView>;
 }

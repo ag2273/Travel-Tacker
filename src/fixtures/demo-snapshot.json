@@ -16,7 +16,8 @@
     "F3610": "2026-11-15",
     "XY272": "2026-09-01",
     "SV312": "2026-09-01",
-    "RX320": "2026-11-01"
+    "RX320": "2026-11-01",
+    "XY268": "2026-09-01"
    },
    "observations": [
     {
@@ -1047,6 +1048,139 @@
      "source": "aerodatabox",
      "scheduledDepartureUtc": "2026-11-16T14:45:00Z",
      "observedAt": "2026-11-15T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-10-29",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-10-29T13:10:00Z",
+     "observedAt": "2026-10-30T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-10-30",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-10-30T13:10:00Z",
+     "observedAt": "2026-10-31T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-10-31",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-10-31T13:10:00Z",
+     "observedAt": "2026-11-01T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-01",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-01T13:10:00Z",
+     "observedAt": "2026-11-02T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-02",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-02T13:10:00Z",
+     "observedAt": "2026-11-03T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-03",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-03T13:10:00Z",
+     "observedAt": "2026-11-04T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-04",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-04T13:10:00Z",
+     "observedAt": "2026-11-05T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-05",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-05T13:10:00Z",
+     "observedAt": "2026-11-06T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-06",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-06T13:10:00Z",
+     "observedAt": "2026-11-07T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-07",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-07T13:10:00Z",
+     "observedAt": "2026-11-08T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-08",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-08T13:10:00Z",
+     "observedAt": "2026-11-09T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-09",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-09T13:10:00Z",
+     "observedAt": "2026-11-10T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-10",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-10T13:10:00Z",
+     "observedAt": "2026-11-11T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-11",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-11T13:10:00Z",
+     "observedAt": "2026-11-12T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-12",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-12T13:10:00Z",
+     "observedAt": "2026-11-13T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-13",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-13T13:10:00Z",
+     "observedAt": "2026-11-14T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-14",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-14T13:10:00Z",
+     "observedAt": "2026-11-15T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-15",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-15T13:10:00Z",
+     "observedAt": "2026-11-15T05:30:00Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-11-16",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-16T13:10:00Z",
+     "observedAt": "2026-11-15T05:30:00Z"
     }
    ],
    "fares": [
@@ -1078,7 +1212,22 @@
      "travelDate": "2026-11-16",
      "checkedAt": "2026-11-15T21:30:00Z"
     }
-   ]
+   ],
+   "flightChecks": {
+    "XY268": {
+     "checkedAt": "2026-11-14T22:30:00Z",
+     "elsewhere": {
+      "depIata": "CAI",
+      "arrIata": "ELQ",
+      "observedDate": "2026-11-15",
+      "lastTakeoff": {
+       "date": "2026-11-14",
+       "scheduled": "15:10",
+       "runway": "15:16"
+      }
+     }
+    }
+   }
   },
   {
    "id": "RUH-CAI",
@@ -1091,7 +1240,8 @@
     "F3607": "2026-09-01",
     "SV313": "2026-09-01",
     "XY271": "2026-09-01",
-    "SV311": "2026-09-01"
+    "SV311": "2026-09-01",
+    "SV417": "2026-09-01"
    },
    "observations": [
     {
@@ -2084,8 +2234,156 @@
      "scheduledDate": "2026-11-16",
      "source": "aerodatabox",
      "observedAt": "2026-11-15T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-10-29",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-10-29T09:35:00Z",
+     "observedAt": "2026-10-30T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-10-30",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-10-30T09:35:00Z",
+     "observedAt": "2026-10-31T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-10-31",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-10-31T09:35:00Z",
+     "observedAt": "2026-11-01T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-01",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-01T09:35:00Z",
+     "observedAt": "2026-11-02T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-02",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-02T09:35:00Z",
+     "observedAt": "2026-11-03T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-03",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-03T09:35:00Z",
+     "observedAt": "2026-11-04T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-04",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-04T09:35:00Z",
+     "observedAt": "2026-11-05T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-05",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-05T09:35:00Z",
+     "observedAt": "2026-11-06T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-06",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-06T09:35:00Z",
+     "observedAt": "2026-11-07T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-07",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-07T09:35:00Z",
+     "observedAt": "2026-11-08T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-08",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-08T09:35:00Z",
+     "observedAt": "2026-11-09T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-09",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-09T09:35:00Z",
+     "observedAt": "2026-11-10T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-10",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-10T09:35:00Z",
+     "observedAt": "2026-11-11T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-11",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-11T09:35:00Z",
+     "observedAt": "2026-11-12T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-12",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-12T09:35:00Z",
+     "observedAt": "2026-11-13T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-13",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-13T09:35:00Z",
+     "observedAt": "2026-11-14T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-14",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-14T09:35:00Z",
+     "observedAt": "2026-11-15T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-15",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-15T09:35:00Z",
+     "observedAt": "2026-11-15T05:30:00Z"
+    },
+    {
+     "flightNumber": "SV417",
+     "scheduledDate": "2026-11-16",
+     "source": "aerodatabox",
+     "scheduledDepartureUtc": "2026-11-16T09:35:00Z",
+     "observedAt": "2026-11-15T05:30:00Z"
     }
-   ]
+   ],
+   "flightChecks": {
+    "SV417": {
+     "checkedAt": "2026-11-14T22:30:00Z",
+     "elsewhere": {
+      "depIata": "MED",
+      "arrIata": "CAI",
+      "observedDate": "2026-11-15",
+      "lastTakeoff": {
+       "date": "2026-11-14",
+       "scheduled": "12:35",
+       "runway": "12:58"
+      }
+     }
+    }
+   }
   }
  ]
 }

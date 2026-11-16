@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
+import { mayCheckFlight, mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
 
 const NOV = new Date('2026-11-20T19:00:00Z');
 
@@ -65,5 +65,16 @@ describe('AviationStack request budget', () => {
       aerodatabox: { units: 0 },
       aviationstack: { requests: 1 },
     });
+  });
+});
+
+describe('AviationStack per-flight check budget', () => {
+  it('allows a flight check only while this month stays within 95, sharing the request count', () => {
+    expect(mayCheckFlight({ month: '2026-11', aerodatabox: { units: 0 }, aviationstack: { requests: 94 } }, NOV)).toBe(true);
+    expect(mayCheckFlight({ month: '2026-11', aerodatabox: { units: 0 }, aviationstack: { requests: 95 } }, NOV)).toBe(false);
+    expect(mayCheckFlight({ month: '2026-10', aerodatabox: { units: 0 }, aviationstack: { requests: 99 } }, NOV)).toBe(true);
+    // Route requests stop at 90; checks may use the margin up to 95.
+    expect(mayFetchActuals({ month: '2026-11', aerodatabox: { units: 0 }, aviationstack: { requests: 92 } }, NOV)).toBe(false);
+    expect(mayCheckFlight({ month: '2026-11', aerodatabox: { units: 0 }, aviationstack: { requests: 92 } }, NOV)).toBe(true);
   });
 });

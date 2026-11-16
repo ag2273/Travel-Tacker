@@ -655,3 +655,75 @@ describe('buildRouteView not observed', () => {
     expect(streakOf(view, 'XY270')).toEqual({ days: 1, since: '2026-11-14' });
   });
 });
+
+describe('buildRouteView flies elsewhere', () => {
+  const flown = (flightNumber: string, date: string) =>
+    obs({
+      flightNumber,
+      scheduledDate: date,
+      scheduledDepartureUtc: `${date}T08:00:00Z`,
+      runwayTakeoffUtc: `${date}T08:10:00Z`,
+      arrived: true,
+      source: 'aviationstack',
+      observedAt: `${date}T23:30:00Z`,
+    });
+  const scheduled = (flightNumber: string, date: string) =>
+    obs({ flightNumber, scheduledDate: date, scheduledDepartureUtc: `${date}T13:10:00Z` });
+  const covered = ['2026-11-12', '2026-11-13', '2026-11-14'];
+  const toElq = {
+    checkedAt: '2026-11-14T22:30:00Z',
+    elsewhere: { depIata: 'CAI', arrIata: 'ELQ', observedDate: '2026-11-15', lastTakeoff: { date: '2026-11-14', scheduled: '15:10', runway: '15:16' } },
+  };
+  const withChecks = (data: RouteData, flightChecks: RouteData['flightChecks']): RouteData => ({ ...data, flightChecks });
+  const base = (extra: Observation[] = []) =>
+    cairo([...covered.map((d) => flown('XY270', d)), ...covered.map((d) => scheduled('XY268', d)), scheduled('XY268', '2026-11-10'), ...extra], {
+      XY268: '2026-10-01',
+    });
+
+  it('gives a never-observed flight with a flies-elsewhere fact the status elsewhere on its covered days', () => {
+    const view = buildRouteView(withChecks(base(), { XY268: toElq }), TODAY);
+    expect(cell(view, '2026-11-14', 'XY268')).toEqual({ flightNumber: 'XY268', status: 'elsewhere' });
+    expect(cell(view, '2026-11-12', 'XY268')?.status).toBe('elsewhere');
+    // Not covered by the actuals source: still unconfirmed.
+    expect(cell(view, '2026-11-10', 'XY268')?.status).toBe('unconfirmed');
+    expect(view.elsewhere).toEqual({
+      XY268: { airport: 'ELQ', end: 'destination', lastTakeoff: { date: '2026-11-14', time: '15:16', scheduled: '15:10', delayMinutes: 6 } },
+    });
+  });
+
+  it('does not count it as not observed', () => {
+    const view = buildRouteView(withChecks(base(), { XY268: toElq }), TODAY);
+    expect(view.punctuality.XY268).toBeUndefined();
+    expect(view.historyFlights).toContain('XY268');
+  });
+
+  it('names the real departure airport when the origin is the one that differs, with an early takeoff as negative', () => {
+    const fromMed = { checkedAt: '2026-11-14T22:30:00Z', elsewhere: { depIata: 'MED', arrIata: 'RUH', observedDate: '2026-11-14', lastTakeoff: { date: '2026-11-14', scheduled: '12:35', runway: '12:31' } } };
+    expect(buildRouteView(withChecks(base(), { XY268: fromMed }), TODAY).elsewhere.XY268).toEqual({
+      airport: 'MED',
+      end: 'origin',
+      lastTakeoff: { date: '2026-11-14', time: '12:31', scheduled: '12:35', delayMinutes: -4 },
+    });
+  });
+
+  it('counts a last takeoff after midnight against its scheduled day, and has none until one is seen', () => {
+    const late = { ...toElq, elsewhere: { ...toElq.elsewhere, lastTakeoff: { date: '2026-11-14', scheduled: '23:50', runway: '00:20' } } };
+    expect(buildRouteView(withChecks(base(), { XY268: late }), TODAY).elsewhere.XY268?.lastTakeoff?.delayMinutes).toBe(30);
+    const noTakeoff = { checkedAt: toElq.checkedAt, elsewhere: { depIata: 'CAI', arrIata: 'ELQ', observedDate: '2026-11-15' } };
+    expect(buildRouteView(withChecks(base(), { XY268: noTakeoff }), TODAY).elsewhere.XY268).toEqual({ airport: 'ELQ', end: 'destination' });
+  });
+
+  it('ignores the fact once the flight is observed on the route, and a check that found nothing changes nothing', () => {
+    const observed = buildRouteView(withChecks(base([flown('XY268', '2026-11-13')]), { XY268: toElq }), TODAY);
+    expect(observed.elsewhere).toEqual({});
+    expect(cell(observed, '2026-11-14', 'XY268')?.status).toBe('not-observed');
+    const nothing = buildRouteView(withChecks(base(), { XY268: { checkedAt: toElq.checkedAt } }), TODAY);
+    expect(nothing.elsewhere).toEqual({});
+    expect(cell(nothing, '2026-11-14', 'XY268')?.status).toBe('not-observed');
+  });
+
+  it('resets a streak', () => {
+    const view = buildRouteView(withChecks(base([obs({ flightNumber: 'XY268', scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T13:10:00Z' })]), { XY268: toElq }), TODAY);
+    expect(view.schedule.find((r) => r.flightNumber === 'XY268')?.streak).toEqual({ days: 0 });
+  });
+});

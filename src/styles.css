@@ -23,6 +23,7 @@
   --cancel: #1F1B16;
   --cancel-ink: #F6F1E7;
   --none: #E6DED0;
+  --elsewhere: #C8CBD0;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -48,6 +49,7 @@
     --cancel: #EEE7D9;
     --cancel-ink: #14120E;
     --none: #2A261F;
+    --elsewhere: #4A4E55;
   }
 }
 :root[data-theme="dark"] {
@@ -73,6 +75,7 @@
   --cancel: #EEE7D9;
   --cancel-ink: #14120E;
   --none: #2A261F;
+  --elsewhere: #4A4E55;
 }
 
 /* ---- base ---- */
@@ -162,6 +165,9 @@ h2 { font-size: 21px; line-height: 1.3; display: flex; align-items: center; gap:
   content: ""; position: absolute; inset-inline: 2px; top: calc(50% - 0.75px); height: 1.5px; background: var(--muted);
 }
 
+/* Flies to or from another airport: plain neutral grey, no outline. */
+.timeline-dot[data-observed="elsewhere"] .dot { background: var(--elsewhere); border: 1.5px solid var(--elsewhere); }
+
 /* ---- fares ---- */
 .fares-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
 .fare {
@@ -196,15 +202,17 @@ h2 { font-size: 21px; line-height: 1.3; display: flex; align-items: center; gap:
 }
 .heat-row[data-selected] { background: var(--sel-row); }
 .heat-name {
-  width: 96px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  width: 96px; flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 4px;
   font-size: 12px; font-weight: 600;
 }
 .heat-flight { display: flex; align-items: center; gap: 3px; }
 .heat-time { color: var(--muted); font-weight: 400; }
+.heat-where { flex-basis: 100%; font-size: 10.5px; font-weight: 400; line-height: 1.3; color: var(--muted); }
 .heat-cells { flex-grow: 1; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; }
 .heat-cell { height: 20px; background: var(--none); font-size: 12px; line-height: 20px; text-align: center; }
 .heat-cell[data-tier] { background: var(--tier); }
 .heat-cell[data-status="cancelled"] { background: var(--cancel); color: var(--cancel-ink); }
+.heat-cell[data-status="elsewhere"] { background: var(--elsewhere); }
 .heat-cell[data-status="not-observed"] { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 11px; color: var(--ink2); margin-top: 4px; }
 .legend-item { display: flex; align-items: center; gap: 4px; }
@@ -215,6 +223,7 @@ h2 { font-size: 21px; line-height: 1.3; display: flex; align-items: center; gap:
 .swatch[data-key="very-late"] { background: var(--heat-vlate); }
 .swatch[data-key="cancelled"] { background: var(--cancel); }
 .swatch[data-key="not-observed"] { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
+.swatch[data-key="elsewhere"] { background: var(--elsewhere); }
 
 /* ---- day cards ---- */
 .days-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
@@ -243,6 +252,7 @@ html[dir="ltr"] .days-fade { background: linear-gradient(to left, var(--surface)
 }
 .day-card[data-tier] { border-bottom-color: var(--tier); }
 .day-card[data-status="cancelled"] { border-bottom-color: var(--cancel); }
+.day-card[data-status="elsewhere"] { border-bottom-color: var(--elsewhere); }
 .day-card[data-status="not-observed"] { border-bottom-style: dashed; border-bottom-color: var(--muted); }
 .day-date { font-size: 11px; color: var(--muted); }
 .day-time { font-size: 14px; font-weight: 700; }

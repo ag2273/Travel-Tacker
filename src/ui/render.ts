@@ -95,6 +95,7 @@ function section(slot: string, label: string, className = 'block'): HTMLElement 
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 const airlineName = (t: Strings, code: string, fallback?: string) => t.airline[code] ?? fallback ?? code;
+const airportName = (t: Strings, code: string) => t.airport[code] ?? t.city[code as keyof Strings['city']] ?? code;
 
 const scheduleRow = (view: RouteView, f: string) => view.schedule.find((r) => r.flightNumber === f);
 const historyDays = (view: RouteView) => view.history.flatMap((w) => w.rows);
@@ -133,9 +134,22 @@ const isFavourite = (c: Ctx, f: string) => c.ui.favourites.includes(f);
 /** A tracked flight whose takeoff the actuals source saw on none of its covered days. */
 const neverObserved = (c: Ctx, f: string) => c.view.punctuality[f]?.observedShare === 0;
 
-/** The same flights in the same order, except that those never observed taking off go last. */
+/** A tracked flight that a check found flying to or from another airport (status `elsewhere`). */
+const fliesElsewhere = (c: Ctx, f: string) => c.view.elsewhere[f];
+
+/** The line saying where a flight that flies elsewhere really goes or comes from, e.g. "تتجه إلى القصيم". */
+function elsewhereLine(c: Ctx, f: string): string | undefined {
+  const e = fliesElsewhere(c, f);
+  return e && c.t.elsewhereLine(e.end, airportName(c.t, e.airport));
+}
+
+/**
+ * The same flights in the same order, except that those never observed taking
+ * off go last, and after them those that fly elsewhere.
+ */
 function observedFirst(c: Ctx, flights: string[]): string[] {
-  return [...flights.filter((f) => !neverObserved(c, f)), ...flights.filter((f) => neverObserved(c, f))];
+  const rank = (f: string) => (fliesElsewhere(c, f) ? 2 : neverObserved(c, f) ? 1 : 0);
+  return [0, 1, 2].flatMap((r) => flights.filter((f) => rank(f) === r));
 }
 
 /** The current route's favourites: tomorrow's in schedule order, then ones flown recently; never observed last. */
@@ -173,6 +187,17 @@ function describe(c: Ctx, f: string): string {
   const info = flightInfo(c, f);
   const fareRow = view.fares.find((x) => x.airline === info.airlineCode && x.lowestPriceSar !== undefined);
   const fare = fareRow && { airline: info.airline, price: price(c, fareRow.lowestPriceSar!) };
+  const away = fliesElsewhere(c, f);
+  if (info.tracked && away) {
+    const last = away.lastTakeoff;
+    return t.describeElsewhere({
+      end: away.end,
+      listedCity: t.city[away.end === 'origin' ? view.origin : view.destination],
+      airport: airportName(t, away.airport),
+      iata: away.airport,
+      ...(last && { last: { date: dayMonth(c, last.date), time: last.time, delay: t.delay(last.delayMinutes) } }),
+    });
+  }
   const p = view.punctuality[f];
   const hasDelays = p?.typicalDelayMinutes !== undefined;
   if (!info.tracked || !p || (!hasDelays && !p.notObservedDays)) return t.describeUntracked(fare);
@@ -237,7 +262,7 @@ function favouriteItem(c: Ctx, f: string): HTMLElement {
   const main = el('span', undefined, 'fav-main');
   const name = el('span', undefined, 'fav-name');
   name.append(ltr(f), document.createTextNode(` · ${info.airline}`));
-  const sub = t.favouriteSub({
+  const sub = (info.tracked && elsewhereLine(c, f)) || t.favouriteSub({
     tracked: info.tracked,
     neverObserved: neverObserved(c, f),
     scheduled: info.time !== undefined,
@@ -301,7 +326,7 @@ function summary(c: Ctx): HTMLElement {
   } else {
     s.append(summaryRow(t.mostPunctual, el('span', t.notEnoughData, 'summary-note')));
   }
-  const tracked = view.schedule.filter((r) => r.tracked).length;
+  const tracked = view.schedule.filter((r) => r.tracked && !fliesElsewhere(c, r.flightNumber)).length;
   s.append(summaryRow(t.flightsTomorrow, String(view.schedule.length), t.flightsNote(view.schedule.length, tracked)));
   return s;
 }
@@ -346,11 +371,13 @@ function timeline(c: Ctx): HTMLElement {
     const tier = typicalTier(c, r.flightNumber);
     if (r.tracked && tier) dot.dataset.tier = tier;
     const never = r.tracked && neverObserved(c, r.flightNumber);
+    const away = r.tracked ? elsewhereLine(c, r.flightNumber) : undefined;
     if (never) dot.dataset.observed = 'none';
+    if (away) dot.dataset.observed = 'elsewhere';
     if (c.ui.sheetFlight === r.flightNumber) dot.dataset.selected = 'true';
     dot.style.setProperty('--pos', `${pos}%`);
     dot.style.setProperty('--lane', String(laneOf[i]));
-    const status = !r.tracked ? t.dayStatus.unconfirmed : never ? t.dayStatus['not-observed'] : usually(c, r.flightNumber);
+    const status = !r.tracked ? t.dayStatus.unconfirmed : away ?? (never ? t.dayStatus['not-observed'] : usually(c, r.flightNumber));
     const label = [`${r.flightNumber} ${r.scheduledDeparture}`, airlineName(t, r.airline, r.airlineName), status];
     dot.setAttribute('aria-label', label.filter(Boolean).join('، '));
     dot.append(el('span', undefined, 'dot'));
@@ -390,7 +417,8 @@ function heatmap(c: Ctx): HTMLElement | null {
     const row = button('heat-row', 'open', () => c.set({ sheetFlight: f, focus: selector }));
     row.dataset.flight = f;
     if (c.ui.sheetFlight === f) row.dataset.selected = 'true';
-    const status = neverObserved(c, f) ? t.dayStatus['not-observed'] : usually(c, f);
+    const away = elsewhereLine(c, f);
+    const status = away ?? (neverObserved(c, f) ? t.dayStatus['not-observed'] : usually(c, f));
     row.setAttribute('aria-label', [`${f} ${info.time ?? ''}`.trim(), status].filter(Boolean).join('، '));
     const name = el('span', undefined, 'heat-name');
     const label = el('span', undefined, 'heat-flight');
@@ -400,6 +428,7 @@ function heatmap(c: Ctx): HTMLElement | null {
     }
     label.append(ltr(f));
     name.append(label, el('span', info.time ?? '', 'heat-time'));
+    if (away) name.append(el('span', away, 'heat-where'));
     const cells = el('span', undefined, 'heat-cells');
     cells.setAttribute('aria-hidden', 'true');
     for (const { date, cell } of daysOf(view, f).reverse()) {
@@ -419,6 +448,7 @@ function heatmap(c: Ctx): HTMLElement | null {
     ['very-late', t.legend.veryLate],
     ['cancelled', t.legend.cancelled],
     ['not-observed', t.legend.notObserved],
+    ['elsewhere', t.legend.elsewhere],
     ['none', t.legend.noData],
   ];
   for (const [key, label] of items) {

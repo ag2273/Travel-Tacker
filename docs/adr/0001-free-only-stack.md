@@ -9,7 +9,7 @@ The owner requires every part of the app to cost nothing.
 ## Decision
 
 - **Schedules**: AeroDataBox Basic (free on RapidAPI): 400 API units/month, 12-hour FIDS window, non-commercial use only, attribution required. Budget: about two collector runs per day.
-- **Actual runway takeoff, landing and cancellation**: AviationStack free plan, 100 requests/month. `/v1/flights?dep_iata=…&arr_iata=…` returns about the last two days of the route. One request per route on the 00:30 Cairo run only (about 62 a month, capped at 90 by `data/usage.json`).
+- **Actual runway takeoff, landing and cancellation**: AviationStack free plan, 100 requests/month. `/v1/flights?dep_iata=…&arr_iata=…` returns about the last two days of the route. One request per route on the 00:30 Cairo run only (about 62 a month, capped at 90 by `data/usage.json`). The same run spends at most 6 more on weekly per-flight checks (`/v1/flights?flight_iata=…`) of flights never observed taking off, about 4 a month per such flight (about 16 a month for four), skipped once the month's count would pass 95.
 - **Backup for actual takeoff**: AirLabs (free plan). It works for our airports, but its schedules endpoint is near-real-time only, so it would need runs around each departure. Untried; kept in reserve.
 - **Fares**: SerpApi Google Flights, free plan of 250 searches/month. One search per route per day.
 - **Compute**: GitHub Actions cron.
