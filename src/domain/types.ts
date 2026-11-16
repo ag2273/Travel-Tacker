@@ -73,6 +73,7 @@ export type OperationStatus =
   | 'cancelled'
   | 'diverted'
   | 'unconfirmed'
+  | 'not-observed'
   | 'not-scheduled';
 
 export type FootnoteMarker = '*' | '†';
@@ -112,7 +113,7 @@ export interface ScheduleRow {
   /** First seen today ("مضافة اليوم"). */
   isNew: boolean;
   streak: Streak;
-  /** False for an untracked flight: no actuals source reported it (see GLOSSARY). */
+  /** False for an untracked flight: no actuals source reported its airline (see GLOSSARY). */
   tracked: boolean;
 }
 
@@ -149,15 +150,26 @@ export interface HistoryWeek {
   rows: HistoryRow[];
 }
 
-/** How punctual a flight was over the history days that have a delay. */
+/**
+ * How punctual a flight was over the history days that have a delay, and how
+ * often the actuals source saw it at all. The delay fields are absent when no
+ * history day has a delay; the observation fields are absent when no history
+ * day of the flight was covered by the actuals source.
+ */
 export interface Punctuality {
   /** Median delay, rounded to whole minutes. */
-  typicalDelayMinutes: number;
+  typicalDelayMinutes?: number;
   /** Share (0–1) of those days with a delay of at most 15 minutes. */
-  onTimeShare: number;
-  worstDelayMinutes: number;
+  onTimeShare?: number;
+  worstDelayMinutes?: number;
   /** Number of history days that have a delay. */
   sampleDays: number;
+  /** Covered history days with a takeoff, arrival or cancellation (observed) or `not-observed`. */
+  coveredDays?: number;
+  /** Covered history days with status `not-observed`. */
+  notObservedDays?: number;
+  /** Share (0–1) of the covered days that were observed: `1 - notObservedDays / coveredDays`. */
+  observedShare?: number;
 }
 
 /** Delay tiers: up to 15 min on time; 16–45; 46 min–2 h; over 2 h. A negative delay is early. */
@@ -182,7 +194,7 @@ export interface RouteView {
   footnotes: Footnote[];
   /** Scheduled flights without tracking data, in schedule order. */
   untrackedFlights: string[];
-  /** Per history flight with at least one delay. */
+  /** Per history flight with at least one delay or covered day. */
   punctuality: Record<string, Punctuality>;
   /** Tomorrow's flight with the lowest typical delay over at least 8 days (or else the most days). */
   mostPunctual?: string;

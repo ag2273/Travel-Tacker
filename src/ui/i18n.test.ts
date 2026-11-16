@@ -28,3 +28,11 @@ describe('delay labels', () => {
     expect([1, 60, 139].map(STRINGS.en.duration)).toEqual(['1 minute', '1 hour', '2 hours 19 minutes']);
   });
 });
+
+describe('not observed sentences', () => {
+  it('counts the covered days with Arabic counted nouns', () => {
+    expect(STRINGS.ar.describe({ notObserved: { days: 2, of: 5 }, streakDays: 0 })).toBe('لم يُرصد إقلاعها في 2 من آخر 5 أيام.');
+    expect(STRINGS.ar.describe({ notObserved: { days: 1, of: 2 }, streakDays: 0 })).toBe('لم يُرصد إقلاعها في 1 من آخر يومين.');
+    expect(STRINGS.en.describe({ notObserved: { days: 2, of: 5 }, streakDays: 0 })).toBe('No takeoff observed on 2 of the last 5 days.');
+  });
+});

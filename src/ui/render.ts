@@ -130,10 +130,18 @@ function star(on: boolean): HTMLElement {
 
 const isFavourite = (c: Ctx, f: string) => c.ui.favourites.includes(f);
 
-/** The current route's favourites: tomorrow's in schedule order, then ones flown recently. */
+/** A tracked flight whose takeoff the actuals source saw on none of its covered days. */
+const neverObserved = (c: Ctx, f: string) => c.view.punctuality[f]?.observedShare === 0;
+
+/** The same flights in the same order, except that those never observed taking off go last. */
+function observedFirst(c: Ctx, flights: string[]): string[] {
+  return [...flights.filter((f) => !neverObserved(c, f)), ...flights.filter((f) => neverObserved(c, f))];
+}
+
+/** The current route's favourites: tomorrow's in schedule order, then ones flown recently; never observed last. */
 function routeFavourites(c: Ctx): string[] {
   const flights = [...new Set([...c.view.schedule.map((r) => r.flightNumber), ...c.view.historyFlights])];
-  return flights.filter((f) => isFavourite(c, f));
+  return observedFirst(c, flights.filter((f) => isFavourite(c, f)));
 }
 
 // ---- formatting ----
@@ -150,8 +158,14 @@ function price(c: Ctx, n: number): string {
 }
 
 function usually(c: Ctx, f: string): string | undefined {
-  const p = c.view.punctuality[f];
-  return p && c.t.usually(c.t.delay(p.typicalDelayMinutes));
+  const typical = c.view.punctuality[f]?.typicalDelayMinutes;
+  return typical === undefined ? undefined : c.t.usually(c.t.delay(typical));
+}
+
+/** The delay tier of a flight's typical delay; absent without delays. */
+function typicalTier(c: Ctx, f: string) {
+  const typical = c.view.punctuality[f]?.typicalDelayMinutes;
+  return typical === undefined ? undefined : delayTier(typical);
 }
 
 function describe(c: Ctx, f: string): string {
@@ -160,11 +174,13 @@ function describe(c: Ctx, f: string): string {
   const fareRow = view.fares.find((x) => x.airline === info.airlineCode && x.lowestPriceSar !== undefined);
   const fare = fareRow && { airline: info.airline, price: price(c, fareRow.lowestPriceSar!) };
   const p = view.punctuality[f];
-  if (!info.tracked || !p) return t.describeUntracked(fare);
+  const hasDelays = p?.typicalDelayMinutes !== undefined;
+  if (!info.tracked || !p || (!hasDelays && !p.notObservedDays)) return t.describeUntracked(fare);
   return t.describe({
-    typical: p.typicalDelayMinutes,
-    onTimePercent: Math.round(p.onTimeShare * 100),
-    worst: p.worstDelayMinutes,
+    ...(hasDelays && {
+      delays: { typical: p.typicalDelayMinutes!, onTimePercent: Math.round(p.onTimeShare! * 100), worst: p.worstDelayMinutes! },
+    }),
+    ...(p.notObservedDays && { notObserved: { days: p.notObservedDays, of: p.coveredDays! } }),
     streakDays: scheduleRow(view, f)?.streak.days ?? 0,
     ...(fare && { fare }),
   });
@@ -223,13 +239,15 @@ function favouriteItem(c: Ctx, f: string): HTMLElement {
   name.append(ltr(f), document.createTextNode(` · ${info.airline}`));
   const sub = t.favouriteSub({
     tracked: info.tracked,
+    neverObserved: neverObserved(c, f),
     scheduled: info.time !== undefined,
-    hasDelays: p !== undefined,
+    hasDelays: p?.typicalDelayMinutes !== undefined,
     streakDays: scheduleRow(view, f)?.streak.days ?? 0,
   });
   main.append(name, el('span', sub, 'fav-sub'));
   const chip = el('span', (info.tracked && usually(c, f)) || '—', 'chip');
-  if (info.tracked && p) chip.dataset.tier = delayTier(p.typicalDelayMinutes);
+  const tier = typicalTier(c, f);
+  if (info.tracked && tier) chip.dataset.tier = tier;
   const caret = icon(ICON.caret);
   caret.classList.add('caret');
   head.append(el('span', info.time ?? '—', 'fav-time'), main, chip, caret);
@@ -325,12 +343,15 @@ function timeline(c: Ctx): HTMLElement {
     dot.dataset.flight = r.flightNumber;
     dot.dataset.tracked = String(r.tracked);
     dot.dataset.lane = String(laneOf[i]);
-    const p = view.punctuality[r.flightNumber];
-    if (r.tracked && p) dot.dataset.tier = delayTier(p.typicalDelayMinutes);
+    const tier = typicalTier(c, r.flightNumber);
+    if (r.tracked && tier) dot.dataset.tier = tier;
+    const never = r.tracked && neverObserved(c, r.flightNumber);
+    if (never) dot.dataset.observed = 'none';
     if (c.ui.sheetFlight === r.flightNumber) dot.dataset.selected = 'true';
     dot.style.setProperty('--pos', `${pos}%`);
     dot.style.setProperty('--lane', String(laneOf[i]));
-    const label = [`${r.flightNumber} ${r.scheduledDeparture}`, airlineName(t, r.airline, r.airlineName), r.tracked ? usually(c, r.flightNumber) : t.dayStatus.unconfirmed];
+    const status = !r.tracked ? t.dayStatus.unconfirmed : never ? t.dayStatus['not-observed'] : usually(c, r.flightNumber);
+    const label = [`${r.flightNumber} ${r.scheduledDeparture}`, airlineName(t, r.airline, r.airlineName), status];
     dot.setAttribute('aria-label', label.filter(Boolean).join('، '));
     dot.append(el('span', undefined, 'dot'));
     track.append(dot);
@@ -340,6 +361,9 @@ function timeline(c: Ctx): HTMLElement {
   if (untimed.length) s.append(el('p', t.timeNotConfirmed(untimed), 'hint'));
   return s;
 }
+
+/** The character inside a heat-map cell of a status that has one. */
+const CELL_MARK: Partial<Record<HistoryCell['status'], string>> = { cancelled: '×', 'not-observed': '–' };
 
 /** The tier or status a heat-map cell or day card is coloured by. */
 function mark(node: HTMLElement, cell: HistoryCell): void {
@@ -355,14 +379,19 @@ function heatmap(c: Ctx): HTMLElement | null {
   const range = el('div', undefined, 'heat-range');
   range.append(el('span', dayMonth(c, view.range.from)), el('span', dayMonth(c, view.range.to)));
   const rows = el('div', undefined, 'heat-rows');
-  const ordered = [...view.historyFlights.filter((f) => isFavourite(c, f)), ...view.historyFlights.filter((f) => !isFavourite(c, f))];
+  // Favourites first, then the others; flights never observed taking off always last.
+  const ordered = observedFirst(c, [
+    ...view.historyFlights.filter((f) => isFavourite(c, f)),
+    ...view.historyFlights.filter((f) => !isFavourite(c, f)),
+  ]);
   for (const f of ordered) {
     const info = flightInfo(c, f);
     const selector = `[data-slot="heatmap"] [data-flight="${f}"]`;
     const row = button('heat-row', 'open', () => c.set({ sheetFlight: f, focus: selector }));
     row.dataset.flight = f;
     if (c.ui.sheetFlight === f) row.dataset.selected = 'true';
-    row.setAttribute('aria-label', [`${f} ${info.time ?? ''}`.trim(), usually(c, f)].filter(Boolean).join('، '));
+    const status = neverObserved(c, f) ? t.dayStatus['not-observed'] : usually(c, f);
+    row.setAttribute('aria-label', [`${f} ${info.time ?? ''}`.trim(), status].filter(Boolean).join('، '));
     const name = el('span', undefined, 'heat-name');
     const label = el('span', undefined, 'heat-flight');
     if (isFavourite(c, f)) {
@@ -374,7 +403,7 @@ function heatmap(c: Ctx): HTMLElement | null {
     const cells = el('span', undefined, 'heat-cells');
     cells.setAttribute('aria-hidden', 'true');
     for (const { date, cell } of daysOf(view, f).reverse()) {
-      const sq = el('span', cell.status === 'cancelled' ? '×' : undefined, 'heat-cell');
+      const sq = el('span', CELL_MARK[cell.status], 'heat-cell');
       sq.dataset.date = date;
       mark(sq, cell);
       cells.append(sq);
@@ -389,6 +418,7 @@ function heatmap(c: Ctx): HTMLElement | null {
     ['late', t.legend.late],
     ['very-late', t.legend.veryLate],
     ['cancelled', t.legend.cancelled],
+    ['not-observed', t.legend.notObserved],
     ['none', t.legend.noData],
   ];
   for (const [key, label] of items) {

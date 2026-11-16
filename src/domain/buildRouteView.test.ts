@@ -522,3 +522,136 @@ describe('delayTier', () => {
     expect(delayTier(minutes)).toBe(tier);
   });
 });
+
+describe('buildRouteView not observed', () => {
+  /** A takeoff and landing the actuals source reported, observed the next morning. */
+  const flown = (flightNumber: string, date: string, late = 10) =>
+    obs({
+      flightNumber,
+      scheduledDate: date,
+      scheduledDepartureUtc: `${date}T08:00:00Z`,
+      runwayTakeoffUtc: `${date}T08:${String(late).padStart(2, '0')}:00Z`,
+      arrived: true,
+      source: 'aviationstack',
+      observedAt: `${addOne(date)}T22:30:00Z`,
+    });
+  const scheduled = (flightNumber: string, date: string) =>
+    obs({ flightNumber, scheduledDate: date, scheduledDepartureUtc: `${date}T10:00:00Z` });
+  function addOne(date: string): string {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  const firstSeen = { XY264: '2026-10-01', SV418: '2026-10-01', RX320: '2026-10-01', E5101: '2026-10-01' };
+  const covered = ['2026-11-12', '2026-11-13', '2026-11-14'];
+
+  it('marks a scheduled flight of a covered airline that the actuals source did not report on a covered day as not-observed', () => {
+    const view = buildRouteView(
+      cairo([...covered.map((d) => flown('XY270', d)), ...covered.map((d) => scheduled('XY264', d))], firstSeen),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-14', 'XY264')).toEqual({ flightNumber: 'XY264', status: 'not-observed' });
+    expect(cell(view, '2026-11-12', 'XY264')?.status).toBe('not-observed');
+  });
+
+  it('also marks a known flight with no observation at all on a covered day as not-observed', () => {
+    const view = buildRouteView(cairo([...covered.map((d) => flown('XY270', d)), scheduled('XY264', '2026-11-14')], firstSeen), TODAY);
+    expect(cell(view, '2026-11-13', 'XY264')?.status).toBe('not-observed');
+  });
+
+  it('keeps unconfirmed on days the actuals source did not cover', () => {
+    const view = buildRouteView(cairo([...covered.map((d) => flown('XY270', d)), scheduled('XY264', '2026-11-10')], firstSeen), TODAY);
+    expect(cell(view, '2026-11-10', 'XY264')?.status).toBe('unconfirmed');
+    expect(cell(view, '2026-11-11', 'XY264')?.status).toBe('unconfirmed');
+  });
+
+  it('does not count a day the actuals source only saw before it was over', () => {
+    const early = obs({ ...flown('XY270', '2026-11-14'), observedAt: '2026-11-14T12:00:00Z' });
+    const view = buildRouteView(cairo([early, scheduled('XY264', '2026-11-14')], firstSeen), TODAY);
+    expect(cell(view, '2026-11-14', 'XY264')?.status).toBe('unconfirmed');
+  });
+
+  it('keeps unconfirmed when the actuals source listed the flight without a takeoff, arrival or cancellation', () => {
+    const listed = obs({ flightNumber: 'XY264', scheduledDate: '2026-11-14', source: 'aviationstack', observedAt: '2026-11-15T22:30:00Z' });
+    const view = buildRouteView(cairo([...covered.map((d) => flown('XY270', d)), listed], firstSeen), TODAY);
+    expect(cell(view, '2026-11-14', 'XY264')?.status).toBe('unconfirmed');
+  });
+
+  it('keeps explicit cancellations, days before first seen and days not operating', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          ...covered.map((d) => flown('XY270', d)),
+          obs({ flightNumber: 'XY264', scheduledDate: '2026-11-12', cancelled: true }),
+          obs({ flightNumber: 'XY264', scheduledDate: '2026-11-13', notOperating: true }),
+          scheduled('XY264', '2026-11-14'),
+          scheduled('SV418', '2026-11-14'),
+          flown('SV310', '2026-11-14'),
+        ],
+        { ...firstSeen, SV418: '2026-11-14' },
+      ),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-12', 'XY264')?.status).toBe('cancelled');
+    expect(cell(view, '2026-11-13', 'XY264')?.status).toBe('not-scheduled');
+    expect(cell(view, '2026-11-13', 'SV418')?.status).toBe('not-scheduled');
+    expect(cell(view, '2026-11-14', 'SV418')?.status).toBe('not-observed');
+  });
+
+  it('keeps a flight tracked when its airline is covered, and untracked only when its airline has no actuals', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          flown('XY270', '2026-11-14'),
+          scheduled('XY264', '2026-11-14'),
+          scheduled('XY264', '2026-11-16'),
+          scheduled('RX320', '2026-11-16'),
+          scheduled('E5101', '2026-11-16'),
+          scheduled('XY270', '2026-11-16'),
+        ],
+        firstSeen,
+      ),
+      TODAY,
+    );
+    expect(view.untrackedFlights).toEqual(['E5101', 'RX320']);
+    expect(view.schedule.find((r) => r.flightNumber === 'XY264')?.tracked).toBe(true);
+    expect(view.historyFlights).toContain('XY264');
+    expect(view.historyFlights).not.toContain('RX320');
+  });
+
+  it('gives the share of covered days observed, with no delay summary when there are no delays', () => {
+    const view = buildRouteView(
+      cairo(
+        [
+          ...covered.map((d) => flown('XY270', d)),
+          ...covered.map((d) => scheduled('XY264', d)),
+          flown('SV310', '2026-11-14', 30),
+          obs({ flightNumber: 'SV310', scheduledDate: '2026-11-12', cancelled: true, source: 'aviationstack', observedAt: '2026-11-13T22:30:00Z' }),
+        ],
+        firstSeen,
+      ),
+      TODAY,
+    );
+    expect(view.punctuality.XY264).toEqual({ sampleDays: 0, observedShare: 0, coveredDays: 3, notObservedDays: 3 });
+    expect(view.punctuality.SV310).toMatchObject({ typicalDelayMinutes: 30, sampleDays: 1, coveredDays: 3, notObservedDays: 1 });
+    expect(view.punctuality.SV310?.observedShare).toBeCloseTo(2 / 3);
+    expect(view.punctuality.XY270).toMatchObject({ observedShare: 1, coveredDays: 3, notObservedDays: 0 });
+  });
+
+  it('never names a flight without delays as most punctual', () => {
+    const view = buildRouteView(
+      cairo([...covered.map((d) => flown('XY270', d)), ...covered.map((d) => scheduled('XY264', d)), tomorrowOf('XY264'), tomorrowOf('XY270')], firstSeen),
+      TODAY,
+    );
+    expect(view.mostPunctual).toBe('XY270');
+  });
+
+  it('resets a streak', () => {
+    const view = buildRouteView(
+      cairo([tomorrowOf('XY270'), flown('XY270', '2026-11-12'), flown('XY270', '2026-11-14'), flown('SV310', '2026-11-13')], firstSeen),
+      TODAY,
+    );
+    expect(cell(view, '2026-11-13', 'XY270')?.status).toBe('not-observed');
+    expect(streakOf(view, 'XY270')).toEqual({ days: 1, since: '2026-11-14' });
+  });
+});
