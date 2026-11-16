@@ -20,6 +20,8 @@ interface UiState {
   theme?: Theme;
   /** The flight whose bottom sheet is open. */
   sheetFlight?: string;
+  /** The element (a CSS selector) that opened the sheet, focused again when it closes. */
+  sheetOpener?: string;
   /** Starred flight numbers, across both routes, in the order they were added. */
   favourites: string[];
   /** The favourite expanded in place under "رحلاتي". */
@@ -510,7 +512,8 @@ function sheet(c: Ctx): HTMLElement[] {
   const f = c.ui.sheetFlight;
   if (!f) return [];
   const { t } = c;
-  const close = () => c.set({ sheetFlight: undefined, focus: `[data-flight="${f}"][data-action="open"]` });
+  const close = () =>
+    c.set({ sheetFlight: undefined, focus: c.ui.sheetOpener ?? `[data-flight="${f}"][data-action="open"]` });
   const backdrop = button('backdrop', 'backdrop', close);
   backdrop.setAttribute('aria-label', t.close);
   backdrop.tabIndex = -1;
@@ -648,8 +651,12 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
       el('footer', t.footer, 'footer'),
       ...sheet(c),
     );
+    // Redrawing must never move the page: keep the scroll position, and focus without scrolling.
+    const { scrollX, scrollY } = doc.defaultView ?? { scrollX: 0, scrollY: 0 };
     root.replaceChildren(page);
-    if (focus) root.querySelector<HTMLElement>(focus)?.focus();
+    if (focus) root.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    if (doc.defaultView && (doc.defaultView.scrollX !== scrollX || doc.defaultView.scrollY !== scrollY))
+      doc.defaultView.scrollTo(scrollX, scrollY);
   };
 
   function set(change: Change): void {
@@ -657,6 +664,7 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
       ui.route = change.route;
       store.setRoute(change.route);
       delete ui.sheetFlight;
+      delete ui.sheetOpener;
       delete ui.openFavourite;
     }
     if ('openFavourite' in change) {
@@ -672,8 +680,14 @@ export function renderApp(root: HTMLElement, snapshot: Snapshot, now: Date, lang
       if (wasEmpty && ui.favourites.length) requestPersistence();
     }
     if ('sheetFlight' in change) {
-      if (change.sheetFlight) ui.sheetFlight = change.sheetFlight;
-      else delete ui.sheetFlight;
+      if (change.sheetFlight) {
+        ui.sheetFlight = change.sheetFlight;
+        if (change.focus) ui.sheetOpener = change.focus;
+        else delete ui.sheetOpener;
+      } else {
+        delete ui.sheetFlight;
+        delete ui.sheetOpener;
+      }
     }
     if (change.theme) {
       ui.theme = change.theme;
