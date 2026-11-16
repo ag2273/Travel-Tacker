@@ -96,8 +96,13 @@ describe('renderApp page', () => {
     expect(rows.filter((r) => r.dataset.cheapest === 'true').map((r) => r.dataset.airline)).toEqual(['NP']);
   });
 
-  it('notes the flights of airlines no source tracks', () => {
-    expect(text(slot(mount(), 'untracked'))).toBe('رحلات لا يتوفر لها وقت إقلاع فعلي، فلا تظهر في الخريطة: RX320');
+  it('lists flights of airlines no source tracks last in the heat map instead of a footnote', () => {
+    const root = mount();
+    expect(slot(root, 'untracked')).toBeNull();
+    const rows = [...slot(root, 'heatmap')!.querySelectorAll<HTMLElement>('.heat-row')];
+    // After the other never-observed flight; only flights that fly elsewhere come later.
+    expect(rows.slice(-3).map((r) => r.dataset.flight)).toEqual(['RX320', 'XY264', 'XY268']);
+    expect(text(rows.at(-3)!.querySelector('.heat-where'))).toBe('لا يغطيها مصدر الإقلاع');
   });
 
   it('writes every number in Western digits', () => {
@@ -180,7 +185,7 @@ describe('renderApp delay vs schedule', () => {
     const map = slot(root, 'heatmap')!;
     expect(text(map)).toContain('آخر 16 يومًا في نظرة واحدة');
     const rows = [...map.querySelectorAll<HTMLElement>('button[data-flight]')];
-    expect(rows.map((r) => r.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'F3608', 'F3610', 'XY272', 'SV312', 'XY264', 'XY268']);
+    expect(rows.map((r) => r.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'F3608', 'F3610', 'XY272', 'SV312', 'RX320', 'XY264', 'XY268']);
     const cells = [...heatRow(root, 'SV310').querySelectorAll<HTMLElement>('[data-date]')];
     expect(cells).toHaveLength(16);
     expect(cells[0]!.dataset.date).toBe('2026-10-30');
@@ -239,11 +244,11 @@ describe('renderApp delay vs schedule', () => {
     expect(sheet(root)).toBeNull();
   });
 
-  it('explains that an untracked flight has no delay record', () => {
+  it('explains that no source covers the airline of an untracked flight', () => {
     const root = mount();
     dot(root, 'RX320').click();
-    expect(text(sheet(root))).toContain('لا يتوفر مصدر يتابع وقت إقلاعها الفعلي، لذا لا يوجد لها سجل تأخير.');
-    expect(sheet(root)!.querySelectorAll('[data-day]')).toHaveLength(0);
+    expect(text(sheet(root))).toContain('لم يُرصد إقلاعها، إذ لا يتوفر حاليًا مصدر مجاني يتابع وقت إقلاع رحلات هذه الشركة');
+    expect(sheet(root)!.querySelectorAll('[data-day]')).toHaveLength(16);
   });
 
   it('labels early and on-time days, cancellations and days without a takeoff time', () => {
@@ -328,8 +333,8 @@ describe('renderApp favourites (رحلاتي)', () => {
   it('puts favourites first in the heat map, starred', () => {
     localStorage.setItem('favourites', JSON.stringify(['SV312', 'XY270']));
     const rows = [...slot(mount(), 'heatmap')!.querySelectorAll<HTMLElement>('button[data-flight]')];
-    expect(rows.map((r) => r.dataset.flight)).toEqual(['XY270', 'SV312', 'SV310', 'XY274', 'F3608', 'F3610', 'XY272', 'XY264', 'XY268']);
-    expect(rows.map((r) => r.dataset.starred ?? 'false')).toEqual(['true', 'true', 'false', 'false', 'false', 'false', 'false', 'false', 'false']);
+    expect(rows.map((r) => r.dataset.flight)).toEqual(['XY270', 'SV312', 'SV310', 'XY274', 'F3608', 'F3610', 'XY272', 'RX320', 'XY264', 'XY268']);
+    expect(rows.map((r) => r.dataset.starred ?? 'false')).toEqual(['true', 'true', 'false', 'false', 'false', 'false', 'false', 'false', 'false', 'false']);
   });
 
   it('expands one favourite at a time in place, with its days, without opening the sheet', () => {
@@ -351,14 +356,14 @@ describe('renderApp favourites (رحلاتي)', () => {
     expect(expand(root, 'XY272').getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('shows an untracked favourite with its schedule and no takeoff record', () => {
+  it('shows an untracked favourite with its schedule as never observed', () => {
     localStorage.setItem('favourites', JSON.stringify(['RX320']));
     const root = mount();
-    expect(text(favs(root).querySelector('[data-favourite="RX320"]'))).toContain('14:30 RX320 · طيران الرياض لا يوجد سجل إقلاع');
+    expect(text(favs(root).querySelector('[data-favourite="RX320"]'))).toContain('14:30 RX320 · طيران الرياض لم يُرصد إقلاعها مؤخرًا');
     expand(root, 'RX320').click();
     const item = favs(root).querySelector('[data-favourite="RX320"]')!;
-    expect(text(item)).toContain('لا يتوفر مصدر يتابع وقت إقلاعها الفعلي');
-    expect(item.querySelectorAll('[data-day]')).toHaveLength(0);
+    expect(text(item)).toContain('لا يتوفر حاليًا مصدر مجاني يتابع وقت إقلاع رحلات هذه الشركة');
+    expect(item.querySelectorAll('[data-day]')).toHaveLength(16);
   });
 
   it('removes a favourite from its expanded item', () => {
@@ -419,7 +424,7 @@ describe('renderApp not observed', () => {
 
   it('puts flights with no observed takeoff last in the heat map, even when starred', () => {
     localStorage.setItem('favourites', JSON.stringify(['XY264', 'SV312']));
-    expect(heatRows(mount())).toEqual(['SV312', 'SV310', 'XY274', 'XY270', 'F3608', 'F3610', 'XY272', 'XY264', 'XY268']);
+    expect(heatRows(mount())).toEqual(['SV312', 'SV310', 'XY274', 'XY270', 'F3608', 'F3610', 'XY272', 'XY264', 'RX320', 'XY268']);
   });
 
   it('puts a favourite with no observed takeoff last in رحلاتي, saying so', () => {
@@ -497,7 +502,7 @@ describe('renderApp flies elsewhere', () => {
     localStorage.setItem('favourites', JSON.stringify(['XY268', 'XY264', 'SV310']));
     const root = mount();
     expect(heatRows(root).slice(0, 2)).toEqual(['SV310', 'XY274']);
-    expect(heatRows(root).slice(-2)).toEqual(['XY264', 'XY268']);
+    expect(heatRows(root).slice(-3)).toEqual(['XY264', 'RX320', 'XY268']);
     expect(favItems(root)).toEqual(['SV310', 'XY264', 'XY268']);
     expect(text(slot(root, 'favourites')!.querySelector('[data-favourite="XY268"]'))).toContain('تتجه إلى القصيم');
   });

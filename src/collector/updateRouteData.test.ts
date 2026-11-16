@@ -122,7 +122,7 @@ describe('updateRouteData with actuals (AviationStack)', () => {
       MS647: 'cancelled -',
       F3606: 'not-observed -',
     });
-    expect(history(view, '2026-11-14')).not.toHaveProperty('RX320');
+    expect(history(view, '2026-11-14')).toHaveProperty('RX320');
     expect(history(view, '2026-11-15')).toMatchObject({ MS651: 'cancelled -', XY270: 'arrival-pending 14:52', SV310: 'not-observed -' });
   });
 

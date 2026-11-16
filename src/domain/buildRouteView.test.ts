@@ -406,9 +406,9 @@ describe('buildRouteView untracked flights', () => {
     expect(view.schedule.every((r) => r.tracked)).toBe(true);
   });
 
-  it('excludes untracked flights from the history columns', () => {
+  it('keeps untracked flights in the history columns, so they show as never observed', () => {
     const view = buildRouteView(cairo([sched('SV310'), sched('RX320'), actual('SV310')], firstSeen), TODAY);
-    expect(view.historyFlights).toEqual(['SV310']);
+    expect(view.historyFlights).toEqual(['RX320', 'SV310']);
   });
 });
 
@@ -616,7 +616,7 @@ describe('buildRouteView not observed', () => {
     expect(view.untrackedFlights).toEqual(['E5101', 'RX320']);
     expect(view.schedule.find((r) => r.flightNumber === 'XY264')?.tracked).toBe(true);
     expect(view.historyFlights).toContain('XY264');
-    expect(view.historyFlights).not.toContain('RX320');
+    expect(view.historyFlights).toContain('RX320');
   });
 
   it('gives the share of covered days observed, with no delay summary when there are no delays', () => {
