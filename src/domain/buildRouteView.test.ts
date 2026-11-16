@@ -387,7 +387,7 @@ describe('buildRouteView untracked flights', () => {
     obs({ flightNumber, scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T10:00:00Z', source });
   const actual = (flightNumber: string) =>
     obs({ flightNumber, scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true, source: 'aviationstack' });
-  const firstSeen = { RX320: '2026-10-01' };
+  const firstSeen = { RX320: '2026-11-01' };
 
   it('flags a flight with no actuals-source observation while others are tracked', () => {
     const view = buildRouteView(cairo([sched('SV310'), sched('RX320'), actual('SV310')], firstSeen), TODAY);
@@ -413,45 +413,44 @@ describe('buildRouteView untracked flights', () => {
 });
 
 describe('buildRouteView dormant flights', () => {
-  const sched = (flightNumber: string) =>
-    obs({ flightNumber, scheduledDate: '2026-11-16', scheduledDepartureUtc: '2026-11-16T10:00:00Z' });
-  const actual = (flightNumber: string) =>
-    obs({ flightNumber, scheduledDate: '2026-11-14', runwayTakeoffUtc: '2026-11-14T09:14:00Z', arrived: true, source: 'aviationstack' });
-  const fare = (airline: string, travelDate = '2026-11-16') => ({
-    airline,
-    airlineName: airline,
-    lowestPriceSar: 900,
-    travelDate,
-    checkedAt: '2026-11-15T21:30:00Z',
-  });
-  const data = (fares: ReturnType<typeof fare>[]) => ({
-    ...cairo([sched('SV310'), sched('RX320'), sched('E5410'), actual('SV310')], { RX320: '2026-10-01', E5410: '2026-10-01' }),
-    fares,
-  });
+  const sched = (flightNumber: string, date = '2026-11-16') =>
+    obs({ flightNumber, scheduledDate: date, scheduledDepartureUtc: `${date}T10:00:00Z` });
+  const flown = (flightNumber: string, date = '2026-11-14') =>
+    obs({ flightNumber, scheduledDate: date, runwayTakeoffUtc: `${date}T09:14:00Z`, arrived: true, source: 'aviationstack' });
+  const cancelled = (flightNumber: string, date: string) =>
+    obs({ flightNumber, scheduledDate: date, cancelled: true, source: 'aviationstack' });
+  const firstSeen = { MS648: '2026-10-01', RX320: '2026-10-01' };
 
-  it('hides an untracked flight whose airline has no fare tomorrow from the schedule, fares and history', () => {
-    const view = buildRouteView(data([fare('SV')]), TODAY);
+  it('hides a flight no source saw take off in the history window, even when its airline is covered', () => {
+    const view = buildRouteView(
+      cairo([sched('SV310'), sched('MS648'), sched('RX320'), flown('SV310'), flown('MS651'), cancelled('MS648', '2026-11-13')], firstSeen),
+      TODAY,
+    );
     expect(view.schedule.map((r) => r.flightNumber)).toEqual(['SV310']);
+    expect(view.historyFlights).toEqual(['SV310', 'MS651']);
+    expect(view.dormantFlights).toEqual(['MS648', 'RX320']);
     expect(view.fares.map((f) => f.airline)).toEqual(['SV']);
-    expect(view.historyFlights).toEqual(['SV310']);
-    expect(view.untrackedFlights).toEqual([]);
   });
 
-  it('shows it again once its airline has a fare tomorrow', () => {
-    const view = buildRouteView(data([fare('SV'), fare('RX')]), TODAY);
-    expect(view.schedule.map((r) => r.flightNumber)).toEqual(['RX320', 'SV310']);
-    expect(view.untrackedFlights).toEqual(['RX320']);
+  it('shows it again once a takeoff of that flight number is seen', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('MS648'), flown('SV310'), flown('MS648', '2026-11-03')], firstSeen), TODAY);
+    expect(view.schedule.map((r) => r.flightNumber)).toEqual(['MS648', 'SV310']);
+    expect(view.dormantFlights).toEqual([]);
   });
 
-  it('shows it again once an actuals source reports its airline', () => {
-    const view = buildRouteView({ ...data([fare('SV')]), observations: [...data([]).observations, actual('E5410')] }, TODAY);
-    expect(view.schedule.map((r) => r.flightNumber)).toContain('E5410');
-    expect(view.untrackedFlights).toEqual([]);
+  it('hides it again once its last takeoff leaves the history window', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('MS648'), flown('SV310'), flown('MS648', '2026-10-29')], firstSeen), TODAY);
+    expect(view.dormantFlights).toEqual(['MS648']);
   });
 
-  it('hides nothing when there is no fare search for tomorrow', () => {
-    const view = buildRouteView(data([fare('SV', '2026-11-15')]), TODAY);
-    expect(view.untrackedFlights).toEqual(['E5410', 'RX320']);
+  it('keeps showing a flight added since tracking began, while it has had under 16 days to be seen', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('MS648'), flown('SV310')], { MS648: '2026-11-10' }), TODAY);
+    expect(view.schedule.map((r) => r.flightNumber)).toEqual(['MS648', 'SV310']);
+  });
+
+  it('hides nothing when no source reported any actuals on the route', () => {
+    const view = buildRouteView(cairo([sched('SV310'), sched('MS648')], firstSeen), TODAY);
+    expect(view.dormantFlights).toEqual([]);
   });
 });
 
@@ -585,7 +584,8 @@ describe('buildRouteView not observed', () => {
     d.setUTCDate(d.getUTCDate() + 1);
     return d.toISOString().slice(0, 10);
   }
-  const firstSeen = { XY264: '2026-10-01', SV418: '2026-10-01', RX320: '2026-10-01', E5101: '2026-10-01' };
+  /** Added after tracking began and within the history window, so never-observed flights are still shown (not dormant). */
+  const firstSeen = { XY264: '2026-11-01', SV418: '2026-11-01', RX320: '2026-11-01', E5101: '2026-11-01' };
   const covered = ['2026-11-12', '2026-11-13', '2026-11-14'];
 
   it('marks a scheduled flight of a covered airline that the actuals source did not report on a covered day as not-observed', () => {
@@ -762,7 +762,7 @@ describe('buildRouteView flies elsewhere', () => {
     expect(cell(observed, '2026-11-14', 'XY268')?.status).toBe('not-observed');
     const nothing = buildRouteView(withChecks(base(), { XY268: { checkedAt: toElq.checkedAt } }), TODAY);
     expect(nothing.elsewhere).toEqual({});
-    expect(cell(nothing, '2026-11-14', 'XY268')?.status).toBe('not-observed');
+    expect(nothing.dormantFlights).toEqual(['XY268']);
   });
 
   it('resets a streak', () => {

@@ -110,20 +110,18 @@ describe('updateRouteData with actuals (AviationStack)', () => {
     data = updateRouteData(data, { observations: parseFlights(asCaiRuh, { observedAt: ACTUALS_RUN.toISOString() }) }, ACTUALS_RUN);
     const view = buildRouteView(data, '2026-11-16');
 
-    // A flight of an airline AviationStack does not list at all (Riyadh Air) is untracked: no history column.
-    // One of a listed airline that it did not report on a covered day (F3606) is not observed.
-    expect(history(view, '2026-11-14')).toMatchObject({
+    // Flights no source saw take off in the window (Riyadh Air, F3606 and the cancelled EgyptAir ones) are dormant: no column.
+    expect(history(view, '2026-11-14')).toEqual({
       SV310: 'confirmed 11:14',
       XY274: 'arrival-pending 13:34',
       XY270: 'confirmed 13:57',
       F3608: 'arrival-pending 18:09',
       XY272: 'arrival-pending 20:29',
       SV312: 'confirmed 20:37',
-      MS647: 'cancelled -',
-      F3606: 'not-observed -',
+      NP251: 'not-observed -',
     });
-    expect(history(view, '2026-11-14')).toHaveProperty('RX320');
-    expect(history(view, '2026-11-15')).toMatchObject({ MS651: 'cancelled -', XY270: 'arrival-pending 14:52', SV310: 'not-observed -' });
+    expect(view.dormantFlights).toEqual(expect.arrayContaining(['F3606', 'MS647', 'MS651', 'RX320']));
+    expect(history(view, '2026-11-15')).toMatchObject({ XY270: 'arrival-pending 14:52', SV310: 'not-observed -' });
   });
 
   it('shows the recorded runway takeoffs in origin local time on top of the AeroDataBox schedule (RUH→CAI)', () => {

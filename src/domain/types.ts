@@ -230,6 +230,11 @@ export interface RouteView {
   /** Scheduled flights without tracking data, in schedule order. */
   /** History flights whose airline no actuals source reports: shown last, as never observed. */
   untrackedFlights: string[];
+  /**
+   * Flights no source saw take off or land in the history window (and not flying elsewhere or
+   * recently added): left out of the schedule, fares and history, but still checked in the background.
+   */
+  dormantFlights: string[];
   /** Per history flight with at least one delay or covered day. */
   punctuality: Record<string, Punctuality>;
   /** Tomorrow's flight with the lowest typical delay over at least 8 days (or else the most days). */

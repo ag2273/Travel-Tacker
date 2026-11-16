@@ -426,6 +426,17 @@ describe('renderApp favourites (رحلاتي)', () => {
   });
 });
 
+describe('renderApp dormant flights', () => {
+  it('leaves a flight no source saw take off out of the timeline, heat map and count', () => {
+    const routes = snapshot.routes.map((r) => (r.id === 'CAI-RUH' ? { ...r, firstSeen: { ...r.firstSeen, XY264: '2026-09-01' } } : r));
+    const root = document.createElement('div');
+    document.body.replaceChildren(root);
+    renderApp(root, { ...snapshot, routes }, NOW, 'ar', {});
+    expect(root.querySelector('[data-flight="XY264"]')).toBeNull();
+    expect(text(root)).not.toContain('XY264');
+  });
+});
+
 describe('renderApp not observed', () => {
   const sheet = (root: HTMLElement) => slot(root, 'sheet');
   const dot = (root: HTMLElement, f: string) => slot(root, 'timeline')!.querySelector<HTMLButtonElement>(`[data-flight="${f}"]`)!;
