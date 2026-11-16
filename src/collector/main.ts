@@ -15,6 +15,12 @@
  * observations with no coverage, folded in by the same `updateRouteData`, so
  * they never mark a flight not operating. A failed request warns and never
  * fails the schedule.
+ *
+ * The same run then checks, by flight number, up to 6 route flights never
+ * observed taking off (each at most once a week), to learn whether they really
+ * fly to or from another airport (`flightChecks.ts`). Each check is one more
+ * AviationStack request, skipped once the month's count would pass 95; about 16
+ * more requests a month with today's never-observed flights.
  */
 import { readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -23,11 +29,12 @@ import { addDays } from '../domain/time';
 import type { AirportCode, LocalTime, RouteData, RouteId } from '../domain';
 import type { Snapshot } from '../snapshot';
 import { fetchFares, parseLowestFares } from '../sources/serpapi';
-import { fetchFlights, parseFlights } from '../sources/aviationstack';
+import { fetchFlight, fetchFlights, parseFlightCheck, parseFlights } from '../sources/aviationstack';
 import { FIDS_COST, SOURCE, fetchFids, parseFidsDepartures } from '../sources/aerodatabox';
 import type { FidsResponse } from '../sources/aerodatabox';
-import { mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
+import { mayCheckFlight, mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
 import type { Usage } from './budget';
+import { applyFlightCheck, planFlightChecks } from './flightChecks';
 import { updateRouteData } from './updateRouteData';
 
 const SNAPSHOT_PATH = 'public/data/snapshot.json';
@@ -129,6 +136,22 @@ function fixtureActuals(dir: string): ActualsFetch {
   };
 }
 
+/** One AviationStack request for one flight number; the raw response. */
+type FlightFetch = (flightNumber: string) => Promise<unknown>;
+
+/** Dry run: answers from `as-flight-<flight number>.json`. */
+function fixtureFlight(dir: string): FlightFetch {
+  return async (flightNumber) => {
+    const name = `as-flight-${flightNumber.toLowerCase()}.json`;
+    try {
+      return JSON.parse(await readFile(join(dir, name), 'utf8')) as unknown;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new Error(`no fixture ${name} in ${dir}`);
+      throw e;
+    }
+  };
+}
+
 function emptyRoute(c: RouteConfig): RouteData {
   return { id: c.id, origin: c.origin, destination: c.destination, originTimeZone: c.originTimeZone, firstSeen: {}, observations: [] };
 }
@@ -187,11 +210,15 @@ async function main(): Promise<void> {
   }
 
   let actuals: ActualsFetch | undefined;
+  let flight: FlightFetch | undefined;
   if (args.withActuals) {
-    if (args.fixtures) actuals = fixtureActuals(args.fixtures);
-    else if (process.env.AVIATIONSTACK_API_KEY) {
+    if (args.fixtures) {
+      actuals = fixtureActuals(args.fixtures);
+      flight = fixtureFlight(args.fixtures);
+    } else if (process.env.AVIATIONSTACK_API_KEY) {
       const apiKey = process.env.AVIATIONSTACK_API_KEY;
       actuals = (c) => fetchFlights({ depIata: c.origin, arrIata: c.destination, apiKey });
+      flight = (flightIata) => fetchFlight({ flightIata, apiKey });
     } else console.warn('actuals skipped: AVIATIONSTACK_API_KEY is not set');
   }
 
@@ -247,6 +274,33 @@ async function main(): Promise<void> {
       }
     }
     routes.push(route);
+  }
+  if (flight) {
+    // Per-flight checks are best effort too: a failed one is retried on a later run.
+    for (const { route: id, flightNumber } of planFlightChecks(routes, now)) {
+      if (!mayCheckFlight(usage, now)) {
+        console.warn(`flight checks stopped, AviationStack budget reached (${usage.aviationstack?.requests ?? 0} requests this month)`);
+        break;
+      }
+      const i = routes.findIndex((r) => r.id === id);
+      const route = routes[i]!;
+      // Counted when attempted, like the route requests.
+      usage = spendActuals(usage, now);
+      actualsFetched++;
+      try {
+        const result = parseFlightCheck(await flight(flightNumber), {
+          flightNumber,
+          origin: route.origin,
+          destination: route.destination,
+          observedAt: now.toISOString(),
+        });
+        routes[i] = applyFlightCheck(route, flightNumber, result, now);
+        const where = result.elsewhere ? `flies ${result.elsewhere.depIata}→${result.elsewhere.arrIata}` : 'nothing elsewhere';
+        console.log(`${id} ${flightNumber}: checked, ${result.onRoute.length} rows on the route, ${where}`);
+      } catch (e) {
+        console.warn(`${id} ${flightNumber}: check skipped, ${e instanceof Error ? e.message : 'request failed'}`);
+      }
+    }
   }
   if (fetched === 0 && faresSearched === 0 && actualsFetched === 0) {
     console.warn('nothing fetched; snapshot unchanged');

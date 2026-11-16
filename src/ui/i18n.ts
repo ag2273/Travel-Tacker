@@ -7,6 +7,21 @@ export interface Strings {
   locale: string;
   monthStyle: 'long' | 'short';
   city: { CAI: string; RUH: string };
+  /** Airports a listed flight may really serve, by IATA code; others show the code. */
+  airport: Record<string, string>;
+  /** The line under a flight that flies elsewhere: "تتجه إلى القصيم" or "تُقلع من القصيم". */
+  elsewhereLine: (end: 'origin' | 'destination', airport: string) => string;
+  /**
+   * The flight sheet's paragraph for a flight that flies elsewhere: the city whose
+   * schedules list it, the real airport and its code, and the last takeoff seen.
+   */
+  describeElsewhere: (p: {
+    end: 'origin' | 'destination';
+    listedCity: string;
+    airport: string;
+    iata: string;
+    last?: { date: string; time: string; delay: string };
+  }) => string;
   /** Known airlines; other codes fall back to the source's name. */
   airline: Partial<Record<AirlineCode, string>>;
   routeTitle: (origin: string, destination: string) => string;
@@ -52,7 +67,7 @@ export interface Strings {
   close: string;
   heatTitle: (days: number) => string;
   heatHint: string;
-  legend: { onTime: string; moderate: string; late: string; veryLate: string; cancelled: string; notObserved: string; noData: string };
+  legend: { onTime: string; moderate: string; late: string; veryLate: string; cancelled: string; notObserved: string; elsewhere: string; noData: string };
   favouritesTitle: string;
   favouritesEmpty: string;
   favouritesNote: string;
@@ -107,6 +122,31 @@ const ar: Strings = {
   locale: LATN,
   monthStyle: 'long',
   city: { CAI: 'القاهرة', RUH: 'الرياض' },
+  airport: {
+    ELQ: 'القصيم',
+    MED: 'المدينة المنورة',
+    JED: 'جدة',
+    DMM: 'الدمام',
+    AHB: 'أبها',
+    TIF: 'الطائف',
+    TUU: 'تبوك',
+    GIZ: 'جازان',
+    HAS: 'حائل',
+    YNB: 'ينبع',
+    ULH: 'العلا',
+    HBE: 'برج العرب',
+    SSH: 'شرم الشيخ',
+    HRG: 'الغردقة',
+    LXR: 'الأقصر',
+    ASW: 'أسوان',
+    SPX: 'سفنكس',
+  },
+  elsewhereLine: (end, a) => (end === 'destination' ? `تتجه إلى ${a}` : `تُقلع من ${a}`),
+  describeElsewhere: ({ end, listedCity, airport, iata, last }) => {
+    const real = end === 'destination' ? `تتجه فعليًا إلى ${airport}` : `تُقلع فعليًا من ${airport}`;
+    const s = `تُدرَج هذه الرحلة في جداول ${listedCity}، لكنها ${real} (${iata}).`;
+    return last ? `${s} آخر إقلاع رُصد: ${last.date} ${last.time} (${last.delay})` : s;
+  },
   airline: {
     SV: 'السعودية',
     XY: 'طيران ناس',
@@ -167,6 +207,7 @@ const ar: Strings = {
     'arrived-no-takeoff-time': 'وصلت',
     unconfirmed: 'غير موثّق',
     'not-observed': 'لم يُرصد إقلاعها',
+    elsewhere: 'على خط آخر',
     'not-scheduled': 'غير مجدولة',
     diverted: 'حُوِّلت',
   },
@@ -183,6 +224,7 @@ const ar: Strings = {
     veryLate: 'أكثر من 2 س',
     cancelled: 'ملغاة',
     notObserved: 'لم يُرصد إقلاع',
+    elsewhere: 'تتجه إلى مطار آخر',
     noData: 'لا بيانات',
   },
   favouritesTitle: 'رحلاتي',
@@ -224,6 +266,31 @@ const en: Strings = {
   locale: 'en-GB',
   monthStyle: 'short',
   city: { CAI: 'Cairo', RUH: 'Riyadh' },
+  airport: {
+    ELQ: 'Qassim',
+    MED: 'Madinah',
+    JED: 'Jeddah',
+    DMM: 'Dammam',
+    AHB: 'Abha',
+    TIF: 'Taif',
+    TUU: 'Tabuk',
+    GIZ: 'Jazan',
+    HAS: 'Hail',
+    YNB: 'Yanbu',
+    ULH: 'AlUla',
+    HBE: 'Borg El Arab',
+    SSH: 'Sharm El Sheikh',
+    HRG: 'Hurghada',
+    LXR: 'Luxor',
+    ASW: 'Aswan',
+    SPX: 'Sphinx',
+  },
+  elsewhereLine: (end, a) => (end === 'destination' ? `Flies to ${a}` : `Departs from ${a}`),
+  describeElsewhere: ({ end, listedCity, airport, iata, last }) => {
+    const real = end === 'destination' ? `flies to ${airport}` : `departs from ${airport}`;
+    const s = `Listed in ${listedCity}'s schedules, but it actually ${real} (${iata}).`;
+    return last ? `${s} Last takeoff observed: ${last.date} ${last.time} (${last.delay})` : s;
+  },
   airline: {
     SV: 'Saudia',
     XY: 'flynas',
@@ -282,6 +349,7 @@ const en: Strings = {
     'arrived-no-takeoff-time': 'Arrived',
     unconfirmed: 'Unconfirmed',
     'not-observed': 'No takeoff observed',
+    elsewhere: 'Other route',
     'not-scheduled': 'Not scheduled',
     diverted: 'Diverted',
   },
@@ -298,6 +366,7 @@ const en: Strings = {
     veryLate: 'over 2 h',
     cancelled: 'cancelled',
     notObserved: 'no takeoff observed',
+    elsewhere: 'flies to another airport',
     noData: 'no data',
   },
   favouritesTitle: 'My flights',

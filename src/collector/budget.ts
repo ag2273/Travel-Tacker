@@ -15,6 +15,11 @@ export const MONTHLY_CAP = 360;
 export const SEARCH_CAP = 200;
 /** Our own monthly ceiling for AviationStack requests, below the free plan's 100 (we use 2 a day). */
 export const ACTUALS_CAP = 90;
+/**
+ * Our own monthly ceiling for all AviationStack requests including per-flight
+ * checks, below the free plan's 100: a check is skipped if it would go above it.
+ */
+export const FLIGHT_CHECK_CAP = 95;
 /** Stop when the API itself reports fewer units than this left (`x-ratelimit-api-units-remaining`). */
 export const MIN_REMAINING = 20;
 
@@ -81,4 +86,18 @@ export function mayFetchActuals(usage: Usage, now: Date): boolean {
 /** `usage` after one AviationStack request now. */
 export function spendActuals(usage: Usage, now: Date): Usage {
   return counted(usage, now, { requests: 1 });
+}
+
+/** Whether one more AviationStack per-flight check stays within {@link FLIGHT_CHECK_CAP} this month; spend it with {@link spendActuals}. */
+export function mayCheckFlight(usage: Usage, now: Date): boolean {
+  return spentRequests(usage, now) + 1 + routeReserve(now) <= FLIGHT_CHECK_CAP;
+}
+
+/**
+ * AviationStack requests the daily route queries still need after today this
+ * month (2 a day), so that per-flight checks never crowd them out.
+ */
+function routeReserve(now: Date): number {
+  const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  return 2 * (daysInMonth - now.getUTCDate());
 }

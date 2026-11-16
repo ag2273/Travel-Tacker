@@ -36,3 +36,29 @@ describe('not observed sentences', () => {
     expect(STRINGS.en.describe({ notObserved: { days: 2, of: 5 }, streakDays: 0 })).toBe('No takeoff observed on 2 of the last 5 days.');
   });
 });
+
+describe('flies elsewhere sentences', () => {
+  it('says where the flight really goes or comes from, in Modern Standard Arabic', () => {
+    expect(STRINGS.ar.elsewhereLine('destination', 'القصيم')).toBe('تتجه إلى القصيم');
+    expect(STRINGS.ar.elsewhereLine('origin', 'القصيم')).toBe('تُقلع من القصيم');
+    const last = { date: '15 نوفمبر', time: '15:16', delay: '+6 د' };
+    expect(STRINGS.ar.describeElsewhere({ end: 'destination', listedCity: 'الرياض', airport: 'القصيم', iata: 'ELQ', last })).toBe(
+      'تُدرَج هذه الرحلة في جداول الرياض، لكنها تتجه فعليًا إلى القصيم (ELQ). آخر إقلاع رُصد: 15 نوفمبر 15:16 (+6 د)',
+    );
+    expect(STRINGS.ar.describeElsewhere({ end: 'origin', listedCity: 'الرياض', airport: 'القصيم', iata: 'ELQ' })).toBe(
+      'تُدرَج هذه الرحلة في جداول الرياض، لكنها تُقلع فعليًا من القصيم (ELQ).',
+    );
+    expect(STRINGS.en.describeElsewhere({ end: 'origin', listedCity: 'Riyadh', airport: 'Madinah', iata: 'MED' })).toBe(
+      "Listed in Riyadh's schedules, but it actually departs from Madinah (MED).",
+    );
+  });
+
+  it('names the known airports in both languages', () => {
+    const codes = ['ELQ', 'MED', 'JED', 'DMM', 'AHB', 'TIF', 'TUU', 'GIZ', 'HAS', 'YNB', 'ULH', 'HBE', 'SSH', 'HRG', 'LXR', 'ASW', 'SPX'];
+    for (const code of codes) {
+      expect(STRINGS.ar.airport[code]).toMatch(/[؀-ۿ]/);
+      expect(STRINGS.en.airport[code]).toMatch(/^[A-Za-z ]+$/);
+    }
+    expect(STRINGS.ar.airport.MED).toBe('المدينة المنورة');
+  });
+});
