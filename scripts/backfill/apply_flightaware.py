@@ -1,10 +1,10 @@
 """One-off: fold the hand-read FlightAware history into the snapshot.
 
-Usage: python3 scripts/backfill/apply_flightaware.py data/backfill/flightaware-cai-ruh-2026-11.json
+Usage: python3 scripts/backfill/apply_flightaware.py data/backfill/flightaware-<route>-2026-11.json
 
 Adds one `flightaware` observation per listed day. A day that an actuals source
 already reported (e.g. AviationStack on 14-15 Nov) is left untouched. Times are
-Cairo local (EET, UTC+2 in November). The scheduled departure is the flight's
+origin local, at the file's `utcOffsetHours`. The scheduled departure is the flight's
 earliest known schedule time; a day over an hour early or 8 hours late against it
 (the schedule changed since) gets no scheduled time, so no delay is computed.
 """
@@ -14,17 +14,16 @@ import sys
 
 SNAPSHOT = "public/data/snapshot.json"
 OBSERVED_AT = "2026-11-16T13:40:00Z"
-EET = dt.timezone(dt.timedelta(hours=2))
-
-
-def utc(date: str, hhmm: str) -> str:
+def utc(date: str, hhmm: str, tz: dt.timezone) -> str:
     h, m = map(int, hhmm.split(":"))
-    d = dt.datetime.fromisoformat(date).replace(hour=h, minute=m, tzinfo=EET)
+    d = dt.datetime.fromisoformat(date).replace(hour=h, minute=m, tzinfo=tz)
     return d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def main(path: str) -> None:
     backfill = json.load(open(path))
+    tz = dt.timezone(dt.timedelta(hours=backfill["utcOffsetHours"]))
+    no_schedule = set(backfill.get("noSchedule", []))
     snapshot = json.load(open(SNAPSHOT))
     route = next(r for r in snapshot["routes"] if r["id"] == backfill["route"])
     obs = route["observations"]
@@ -36,7 +35,7 @@ def main(path: str) -> None:
 
     added = 0
     for flight, days in backfill["flights"].items():
-        sched = schedule_utc_time(flight)
+        sched = None if flight in no_schedule else schedule_utc_time(flight)
         for day, value in days.items():
             date = f"2026-11-{day}"
             if (flight, date) in reported:
@@ -47,7 +46,7 @@ def main(path: str) -> None:
             if value == "cancelled":
                 o["cancelled"] = True
             else:
-                o["runwayTakeoffUtc"] = utc(date, value.rstrip("?"))
+                o["runwayTakeoffUtc"] = utc(date, value.rstrip("?"), tz)
                 if not value.endswith("?"):
                     o["arrived"] = True
                 if sched:
@@ -62,9 +61,9 @@ def main(path: str) -> None:
     for flight, e in backfill["elsewhere"].items():
         sched = schedule_utc_time(flight)
         last = e["last"]
-        fact = {"depIata": route["origin"], "arrIata": e["arr"], "observedDate": last["date"]}
+        fact = {"depIata": e.get("dep", route["origin"]), "arrIata": e.get("arr", route["destination"]), "observedDate": last["date"]}
         if sched:
-            local = dt.datetime.fromisoformat(f'{last["date"]}T{sched}:00+00:00').astimezone(EET).strftime("%H:%M")
+            local = dt.datetime.fromisoformat(f'{last["date"]}T{sched}:00+00:00').astimezone(tz).strftime("%H:%M")
             fact["lastTakeoff"] = {"date": last["date"], "scheduled": local, "runway": last["runway"]}
         checks[flight] = {"checkedAt": OBSERVED_AT, "elsewhere": fact}
 

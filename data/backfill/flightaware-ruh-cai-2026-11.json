@@ -1,0 +1,123 @@
+{
+  "source": "FlightAware flight activity history (last 14 days), read by hand from screenshots on 2026-11-16",
+  "route": "RUH-CAI",
+  "timeZone": "+03, Riyadh local departure time",
+  "utcOffsetHours": 3,
+  "notes": [
+    "Departure is FlightAware's actual departure time. A trailing '?' means the arrival was not confirmed (estimated or a partial 'Near Cairo' track): the takeoff from Riyadh is kept, arrival left unknown.",
+    "XY269 10 Nov has two rows: 08:52 (6:00 duration, implausible) and 11:39 (2:10, near Cairo); 11:39 is kept.",
+    "XY271 15 Nov is shown landing at Almaza (HEAZ), next to Cairo airport: kept as a takeoff with arrival unknown, not as a diversion.",
+    "F3607's schedule changes from day to day (03:25 to 12:10), so no scheduled time and no delay is recorded for it.",
+    "No history in the last 14 days: MSR648, MSR652, RBG411, RXI331, NIA152, FAD605.",
+    "KNE263 (XY263) and KNE267 (XY267) depart from ELQ; SVA417 departs from MED every day: left out of the route, recorded as flying elsewhere."
+  ],
+  "noSchedule": [
+    "F3607"
+  ],
+  "flights": {
+    "SV311": {
+      "02": "cancelled",
+      "03": "cancelled",
+      "07": "08:48",
+      "08": "06:44",
+      "09": "06:38",
+      "10": "07:04",
+      "11": "07:40",
+      "12": "08:57",
+      "13": "07:13",
+      "14": "08:05"
+    },
+    "XY273": {
+      "11": "09:18",
+      "12": "09:53?",
+      "13": "09:48",
+      "14": "09:33",
+      "15": "09:46"
+    },
+    "XY269": {
+      "02": "19:29?",
+      "03": "13:09?",
+      "04": "15:47?",
+      "05": "13:03?",
+      "06": "18:11?",
+      "07": "21:21?",
+      "08": "13:50?",
+      "09": "07:46?",
+      "10": "11:39?",
+      "11": "16:52?",
+      "12": "11:09?",
+      "13": "10:54?",
+      "14": "11:05",
+      "15": "12:04?"
+    },
+    "SV313": {
+      "02": "17:35",
+      "03": "17:00",
+      "04": "16:56",
+      "05": "18:46",
+      "06": "16:55",
+      "07": "17:38",
+      "08": "16:37",
+      "09": "18:36",
+      "10": "16:38",
+      "11": "17:15",
+      "12": "18:02",
+      "13": "17:29",
+      "14": "17:14",
+      "15": "16:46"
+    },
+    "XY271": {
+      "11": "17:49?",
+      "12": "17:10?",
+      "13": "17:51",
+      "14": "17:34",
+      "15": "17:25?"
+    },
+    "F3607": {
+      "02": "12:36",
+      "03": "12:15",
+      "04": "07:00",
+      "05": "03:49",
+      "06": "12:22",
+      "07": "03:43",
+      "08": "12:59",
+      "09": "13:12",
+      "10": "13:22",
+      "11": "03:51",
+      "12": "05:41",
+      "13": "12:15",
+      "14": "06:25",
+      "15": "12:46"
+    },
+    "NP252": {
+      "06": "17:21?",
+      "07": "16:34?",
+      "10": "16:29?",
+      "12": "17:14?",
+      "15": "16:58"
+    }
+  },
+  "elsewhere": {
+    "XY263": {
+      "dep": "ELQ",
+      "last": {
+        "date": "2026-11-08",
+        "runway": "08:07"
+      }
+    },
+    "XY267": {
+      "dep": "ELQ",
+      "last": {
+        "date": "2026-11-15",
+        "runway": "12:34"
+      }
+    },
+    "SV417": {
+      "dep": "MED",
+      "last": {
+        "date": "2026-11-15",
+        "runway": "12:58"
+      }
+    }
+  }
+}

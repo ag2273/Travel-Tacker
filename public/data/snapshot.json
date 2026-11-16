@@ -993,6 +993,19 @@
        "runway": "15:17"
       }
      }
+    },
+    "SV418": {
+     "checkedAt": "2026-11-16T13:40:00Z",
+     "elsewhere": {
+      "depIata": "CAI",
+      "arrIata": "MED",
+      "observedDate": "2026-11-15",
+      "lastTakeoff": {
+       "date": "2026-11-15",
+       "scheduled": "15:05",
+       "runway": "15:26"
+      }
+     }
     }
    }
   },
@@ -1462,6 +1475,465 @@
      "source": "aerodatabox",
      "observedAt": "2026-11-16T02:16:51.569Z",
      "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-02",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-02T03:35:00Z",
+     "cancelled": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-03",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-03T03:35:00Z",
+     "cancelled": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-07",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-07T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-07T05:48:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-08",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-08T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-08T03:44:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-09",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-09T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-09T03:38:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-10",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-10T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-10T04:04:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-11",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-11T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-11T04:40:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-12T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-12T05:57:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV311",
+     "scheduledDate": "2026-11-13",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-13T03:35:00Z",
+     "runwayTakeoffUtc": "2026-11-13T04:13:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY273",
+     "scheduledDate": "2026-11-11",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-11T06:00:00Z",
+     "runwayTakeoffUtc": "2026-11-11T06:18:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY273",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-12T06:00:00Z",
+     "runwayTakeoffUtc": "2026-11-12T06:53:00Z"
+    },
+    {
+     "flightNumber": "XY273",
+     "scheduledDate": "2026-11-13",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-13T06:00:00Z",
+     "runwayTakeoffUtc": "2026-11-13T06:48:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-02",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-02T16:29:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-03",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-03T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-03T10:09:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-04",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-04T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-04T12:47:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-05",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-05T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-05T10:03:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-06",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-06T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-06T15:11:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-07",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-07T18:21:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-08",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-08T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-08T10:50:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-09",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-09T04:46:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-10",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-10T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-10T08:39:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-11",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-11T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-11T13:52:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-12T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-12T08:09:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-13",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-13T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-13T07:54:00Z"
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-02",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-02T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-02T14:35:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-03",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-03T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-03T14:00:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-04",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-04T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-04T13:56:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-05",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-05T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-05T15:46:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-06",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-06T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-06T13:55:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-07",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-07T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-07T14:38:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-08",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-08T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-08T13:37:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-09",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-09T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-09T15:36:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-10",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-10T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-10T13:38:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-11",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-11T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-11T14:15:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-12T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-12T15:02:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-13",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-13T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-13T14:29:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY271",
+     "scheduledDate": "2026-11-11",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-11T13:50:00Z",
+     "runwayTakeoffUtc": "2026-11-11T14:49:00Z"
+    },
+    {
+     "flightNumber": "XY271",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-12T13:50:00Z",
+     "runwayTakeoffUtc": "2026-11-12T14:10:00Z"
+    },
+    {
+     "flightNumber": "XY271",
+     "scheduledDate": "2026-11-13",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-13T13:50:00Z",
+     "runwayTakeoffUtc": "2026-11-13T14:51:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-02",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-02T09:36:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-03",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-03T09:15:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-04",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-04T04:00:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-05",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-05T00:49:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-06",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-06T09:22:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-07",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-07T00:43:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-08",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-08T09:59:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-09",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-09T10:12:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-10",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-10T10:22:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-11",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-11T00:51:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-12T02:41:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-13",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "runwayTakeoffUtc": "2026-11-13T09:15:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "NP252",
+     "scheduledDate": "2026-11-06",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-06T13:10:00Z",
+     "runwayTakeoffUtc": "2026-11-06T14:21:00Z"
+    },
+    {
+     "flightNumber": "NP252",
+     "scheduledDate": "2026-11-07",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-07T13:10:00Z",
+     "runwayTakeoffUtc": "2026-11-07T13:34:00Z"
+    },
+    {
+     "flightNumber": "NP252",
+     "scheduledDate": "2026-11-10",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-10T13:10:00Z",
+     "runwayTakeoffUtc": "2026-11-10T13:29:00Z"
+    },
+    {
+     "flightNumber": "NP252",
+     "scheduledDate": "2026-11-12",
+     "source": "flightaware",
+     "observedAt": "2026-11-16T13:40:00Z",
+     "scheduledDepartureUtc": "2026-11-12T13:10:00Z",
+     "runwayTakeoffUtc": "2026-11-12T14:14:00Z"
     }
    ],
    "fares": [
@@ -1493,7 +1965,48 @@
      "travelDate": "2026-11-17",
      "checkedAt": "2026-11-15T22:18:39.863Z"
     }
-   ]
+   ],
+   "flightChecks": {
+    "XY263": {
+     "checkedAt": "2026-11-16T13:40:00Z",
+     "elsewhere": {
+      "depIata": "ELQ",
+      "arrIata": "CAI",
+      "observedDate": "2026-11-08",
+      "lastTakeoff": {
+       "date": "2026-11-08",
+       "scheduled": "07:20",
+       "runway": "08:07"
+      }
+     }
+    },
+    "XY267": {
+     "checkedAt": "2026-11-16T13:40:00Z",
+     "elsewhere": {
+      "depIata": "ELQ",
+      "arrIata": "CAI",
+      "observedDate": "2026-11-15",
+      "lastTakeoff": {
+       "date": "2026-11-15",
+       "scheduled": "12:20",
+       "runway": "12:34"
+      }
+     }
+    },
+    "SV417": {
+     "checkedAt": "2026-11-16T13:40:00Z",
+     "elsewhere": {
+      "depIata": "MED",
+      "arrIata": "CAI",
+      "observedDate": "2026-11-15",
+      "lastTakeoff": {
+       "date": "2026-11-15",
+       "scheduled": "11:40",
+       "runway": "12:58"
+      }
+     }
+    }
+   }
   }
  ]
 }
