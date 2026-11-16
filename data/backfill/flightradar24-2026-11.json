@@ -1,0 +1,23 @@
+{
+  "source": "Flightradar24 flight history, read by hand from screenshots sent by the owner on 2026-11-16",
+  "notes": [
+    "Each day is [scheduled departure, actual departure], origin local time. These replace the FlightAware values for the same days; days AviationStack reported are left untouched.",
+    "XY269 10 Nov: Flightradar24 shows a 0:28 RUH-RUH return at 08:51 and the real flight at 11:38 against 11:40.",
+    "SV418 flies CAI->MED every day (9-16 Nov): its last takeoff becomes 15 Nov 15:24 against 15:05."
+  ],
+  "routes": {
+    "RUH-CAI": {
+      "utcOffsetHours": 3,
+      "flights": {
+        "XY269": {"10": ["11:40", "11:38"], "11": ["10:35", "16:51"], "12": ["10:35", "11:08"], "13": ["10:35", "10:53"], "14": ["10:35", "11:05"], "15": ["10:35", "12:03"]},
+        "F3607": {"10": ["12:00", "13:21"], "11": ["03:25", "03:51"], "12": ["03:25", "05:40"], "13": ["12:00", "12:14"], "14": ["03:25", "06:25"], "15": ["12:00", "12:46"]}
+      }
+    },
+    "CAI-RUH": {
+      "utcOffsetHours": 2,
+      "elsewhere": {
+        "SV418": {"arr": "MED", "last": {"date": "2026-11-15", "scheduled": "15:05", "runway": "15:24"}}
+      }
+    }
+  }
+}

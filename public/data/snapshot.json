@@ -995,7 +995,7 @@
      }
     },
     "SV418": {
-     "checkedAt": "2026-11-16T13:40:00Z",
+     "checkedAt": "2026-11-16T14:00:00Z",
      "elsewhere": {
       "depIata": "CAI",
       "arrIata": "MED",
@@ -1003,7 +1003,7 @@
       "lastTakeoff": {
        "date": "2026-11-15",
        "scheduled": "15:05",
-       "runway": "15:26"
+       "runway": "15:24"
       }
      }
     }
@@ -1643,38 +1643,6 @@
      "runwayTakeoffUtc": "2026-11-09T04:46:00Z"
     },
     {
-     "flightNumber": "XY269",
-     "scheduledDate": "2026-11-10",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-10T07:35:00Z",
-     "runwayTakeoffUtc": "2026-11-10T08:39:00Z"
-    },
-    {
-     "flightNumber": "XY269",
-     "scheduledDate": "2026-11-11",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-11T07:35:00Z",
-     "runwayTakeoffUtc": "2026-11-11T13:52:00Z"
-    },
-    {
-     "flightNumber": "XY269",
-     "scheduledDate": "2026-11-12",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-12T07:35:00Z",
-     "runwayTakeoffUtc": "2026-11-12T08:09:00Z"
-    },
-    {
-     "flightNumber": "XY269",
-     "scheduledDate": "2026-11-13",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-13T07:35:00Z",
-     "runwayTakeoffUtc": "2026-11-13T07:54:00Z"
-    },
-    {
      "flightNumber": "SV313",
      "scheduledDate": "2026-11-02",
      "source": "flightaware",
@@ -1872,38 +1840,6 @@
      "arrived": true
     },
     {
-     "flightNumber": "F3607",
-     "scheduledDate": "2026-11-10",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "runwayTakeoffUtc": "2026-11-10T10:22:00Z",
-     "arrived": true
-    },
-    {
-     "flightNumber": "F3607",
-     "scheduledDate": "2026-11-11",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "runwayTakeoffUtc": "2026-11-11T00:51:00Z",
-     "arrived": true
-    },
-    {
-     "flightNumber": "F3607",
-     "scheduledDate": "2026-11-12",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "runwayTakeoffUtc": "2026-11-12T02:41:00Z",
-     "arrived": true
-    },
-    {
-     "flightNumber": "F3607",
-     "scheduledDate": "2026-11-13",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "runwayTakeoffUtc": "2026-11-13T09:15:00Z",
-     "arrived": true
-    },
-    {
      "flightNumber": "NP252",
      "scheduledDate": "2026-11-06",
      "source": "flightaware",
@@ -1934,6 +1870,78 @@
      "observedAt": "2026-11-16T13:40:00Z",
      "scheduledDepartureUtc": "2026-11-12T13:10:00Z",
      "runwayTakeoffUtc": "2026-11-12T14:14:00Z"
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-10",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-10T08:40:00Z",
+     "runwayTakeoffUtc": "2026-11-10T08:38:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-11",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-11T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-11T13:51:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-12",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-12T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-12T08:08:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-13",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-13T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-13T07:53:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-10",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-10T09:00:00Z",
+     "runwayTakeoffUtc": "2026-11-10T10:21:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-11",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-11T00:25:00Z",
+     "runwayTakeoffUtc": "2026-11-11T00:51:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-12",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-12T00:25:00Z",
+     "runwayTakeoffUtc": "2026-11-12T02:40:00Z",
+     "arrived": true
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-13",
+     "source": "flightradar24",
+     "observedAt": "2026-11-16T14:00:00Z",
+     "scheduledDepartureUtc": "2026-11-13T09:00:00Z",
+     "runwayTakeoffUtc": "2026-11-13T09:14:00Z",
+     "arrived": true
     }
    ],
    "fares": [
