@@ -21,6 +21,11 @@
  * fly to or from another airport (`flightChecks.ts`). Each check is one more
  * AviationStack request, skipped once the month's count would pass 95; about 16
  * more requests a month with today's never-observed flights.
+ *
+ * With `--only-missing` (the spare scheduled runs) each part is skipped for a
+ * route when `data/runs.json` says an earlier run already did it for the same
+ * date, so a late or dropped GitHub Actions run is made up for without spending
+ * quota twice (`runs.ts`).
  */
 import { readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -35,11 +40,15 @@ import type { FidsResponse } from '../sources/aerodatabox';
 import { mayCheckFlight, mayFetchActuals, maySearch, mayCall, spend, spendActuals, spendSearch } from './budget';
 import type { Usage } from './budget';
 import { applyFlightCheck, planFlightChecks } from './flightChecks';
+import { isDone, markDone } from './runs';
+import type { RunLog, RunPart } from './runs';
 import { updateRouteData } from './updateRouteData';
 
 const SNAPSHOT_PATH = 'public/data/snapshot.json';
 /** Not under `public/`: never deployed. */
 const USAGE_PATH = 'data/usage.json';
+/** Not under `public/` either: what each route's last run did, for `--only-missing`. */
+const RUNS_PATH = 'data/runs.json';
 /** AeroDataBox allows 1 request/s; keep a margin. */
 const CALL_SPACING_MS = 1500;
 
@@ -172,7 +181,7 @@ async function writeAtomic(path: string, data: unknown, indent: number): Promise
   await rename(tmp, path);
 }
 
-function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: boolean; withActuals: boolean } {
+function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: boolean; withActuals: boolean; onlyMissing: boolean } {
   const value = (flag: string) => {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
@@ -182,7 +191,8 @@ function parseArgs(argv: string[]): { fixtures?: string; now: Date; withFares: b
   const fixtures = value('--fixtures');
   const withFares = argv.includes('--with-fares');
   const withActuals = argv.includes('--with-actuals');
-  return fixtures ? { fixtures, now, withFares, withActuals } : { now, withFares, withActuals };
+  const onlyMissing = argv.includes('--only-missing');
+  return fixtures ? { fixtures, now, withFares, withActuals, onlyMissing } : { now, withFares, withActuals, onlyMissing };
 }
 
 async function main(): Promise<void> {
@@ -199,6 +209,13 @@ async function main(): Promise<void> {
   const snapshot = await readJson<Snapshot>(SNAPSHOT_PATH);
   if (snapshot.schemaVersion !== 2) throw new Error(`unsupported snapshot schemaVersion ${String(snapshot.schemaVersion)}`);
   let usage = await readJson<Usage>(USAGE_PATH, { month: now.toISOString().slice(0, 7), aerodatabox: { units: 0 } });
+  let runs = await readJson<RunLog>(RUNS_PATH, {});
+  /** With `--only-missing`, whether an earlier run already did this part for the route and date. */
+  const alreadyDone = (part: RunPart, id: RouteId, on: string): boolean => {
+    if (!args.onlyMissing || !isDone(runs, part, id, on)) return false;
+    console.log(`${id} ${on}: ${part} already collected, skipped`);
+    return true;
+  };
 
   let search: FaresSearch | undefined;
   if (args.withFares) {
@@ -229,8 +246,11 @@ async function main(): Promise<void> {
   const routes: RouteData[] = [];
   for (const c of ROUTES) {
     let route = snapshot.routes.find((r) => r.id === c.id) ?? emptyRoute(c);
-    const date = addDays(localDateIn(c.originTimeZone, now), 1);
-    if (!mayCall(usage, FIDS_COST, now, apiUnitsRemaining)) {
+    const today = localDateIn(c.originTimeZone, now);
+    const date = addDays(today, 1);
+    if (alreadyDone('schedule', c.id, date)) {
+      // Nothing to do: an earlier run fetched tomorrow's schedule.
+    } else if (!mayCall(usage, FIDS_COST, now, apiUnitsRemaining)) {
       console.warn(`${c.id}: skipped, AeroDataBox budget reached (${usage.aerodatabox.units} units this month, API remaining ${apiUnitsRemaining ?? '?'})`);
     } else {
       const res = await fids(c.originIcao, `${date}T${c.window.from}`, `${date}T${c.window.to}`);
@@ -239,9 +259,10 @@ async function main(): Promise<void> {
       const observations = parseFidsDepartures(res.json, { originIcao: c.originIcao, destIcao: c.destIcao, observedAt: now.toISOString() });
       route = updateRouteData(route, { observations, coverage: { date, ...c.window, source: SOURCE } }, now);
       fetched++;
+      runs = markDone(runs, 'schedule', c.id, date);
       console.log(`${c.id} ${date}: ${observations.length} scheduled flights`);
     }
-    if (search) {
+    if (search && !alreadyDone('fares', c.id, date)) {
       // Fares are best effort: any failure keeps the previous fares and never fails the schedule.
       if (!maySearch(usage, now)) console.warn(`${c.id}: fares skipped, SerpApi budget reached (${usage.serpapi?.searches ?? 0} searches this month)`);
       else {
@@ -251,13 +272,14 @@ async function main(): Promise<void> {
           faresSearched++;
           const fares = parseLowestFares(json, { route: c.id, travelDate: date, observedAt: now.toISOString() });
           route = { ...route, fares };
+          runs = markDone(runs, 'fares', c.id, date);
           console.log(`${c.id} ${date}: ${fares.length} airlines with fares`);
         } catch (e) {
           console.warn(`${c.id}: fares skipped, ${e instanceof Error ? e.message : 'search failed'}`);
         }
       }
     }
-    if (actuals) {
+    if (actuals && !alreadyDone('actuals', c.id, today)) {
       // Actuals are best effort: any failure keeps what is known and never fails the schedule.
       if (!mayFetchActuals(usage, now)) console.warn(`${c.id}: actuals skipped, AviationStack budget reached (${usage.aviationstack?.requests ?? 0} requests this month)`);
       else {
@@ -267,6 +289,7 @@ async function main(): Promise<void> {
         try {
           const observations = parseFlights(await actuals(c), { observedAt: now.toISOString() });
           route = updateRouteData(route, { observations }, now);
+          runs = markDone(runs, 'actuals', c.id, today);
           console.log(`${c.id}: ${observations.filter((o) => o.runwayTakeoffUtc).length} runway takeoffs over ${new Set(observations.map((o) => o.scheduledDate)).size} days`);
         } catch (e) {
           console.warn(`${c.id}: actuals skipped, ${e instanceof Error ? e.message : 'request failed'}`);
@@ -310,6 +333,7 @@ async function main(): Promise<void> {
   const next: Snapshot = { schemaVersion: 2, generatedAt: now.toISOString(), routes };
   await writeAtomic(SNAPSHOT_PATH, next, 1);
   await writeAtomic(USAGE_PATH, usage, 2);
+  await writeAtomic(RUNS_PATH, runs, 2);
   console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${usage.serpapi ? `, SerpApi ${usage.serpapi.searches} searches` : ''}${usage.aviationstack ? `, AviationStack ${usage.aviationstack.requests} requests` : ''}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
 }
 
