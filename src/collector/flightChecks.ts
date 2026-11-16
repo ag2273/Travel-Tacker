@@ -25,7 +25,8 @@ export interface PlannedCheck {
 
 /**
  * The flights to check this run: per route, the history flights with at least
- * one covered day and no observed day (`not-observed` or `elsewhere` only)
+ * one covered day and no observed day (`not-observed` or `elsewhere` only),
+ * plus the dormant flights,
  * whose last check is due; never-checked first, then the oldest check, then
  * route and flight order; at most {@link MAX_FLIGHT_CHECKS}.
  */
@@ -34,8 +35,10 @@ export function planFlightChecks(routes: RouteData[], now: Date): PlannedCheck[]
   routes.forEach((route, order) => {
     const today = localDateIn(route.originTimeZone, now);
     const view = buildRouteView(route, today);
-    for (const flightNumber of [...view.historyFlights].sort()) {
-      const never = view.punctuality[flightNumber]?.observedShare === 0 || flightNumber in view.elsewhere;
+    // Dormant flights are hidden from the page but still checked, so a takeoff found brings them back.
+    for (const flightNumber of [...view.historyFlights, ...view.dormantFlights].sort()) {
+      const never =
+        view.punctuality[flightNumber]?.observedShare === 0 || flightNumber in view.elsewhere || view.dormantFlights.includes(flightNumber);
       if (!never) continue;
       const checkedAt = route.flightChecks?.[flightNumber]?.checkedAt;
       if (checkedAt && today < addDays(localDateIn(route.originTimeZone, new Date(checkedAt)), CHECK_EVERY_DAYS)) continue;
