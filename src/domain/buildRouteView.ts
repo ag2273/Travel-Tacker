@@ -33,7 +33,8 @@ export function delayTier(minutes: number): DelayTier {
   return 'very-late';
 }
 
-function punctualityOf(delays: number[]): Punctuality {
+function delaySummary(delays: number[]): Omit<Punctuality, 'coveredDays' | 'notObservedDays' | 'observedShare'> {
+  if (delays.length === 0) return { sampleDays: 0 };
   const sorted = [...delays].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
   const median = sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
@@ -47,6 +48,9 @@ function punctualityOf(delays: number[]): Punctuality {
 
 /** Statuses where both takeoff and arrival are confirmed with no diversion: they extend a streak. */
 const DIRECT: ReadonlySet<OperationStatus> = new Set(['confirmed', 'arrived-no-takeoff-time']);
+
+/** Statuses where the actuals source saw the operation day: a takeoff, arrival or cancellation. */
+const OBSERVED: ReadonlySet<OperationStatus> = new Set(['confirmed', 'arrival-pending', 'arrived-no-takeoff-time', 'diverted', 'cancelled']);
 
 function statusOf(o: Observation | undefined, scheduled: boolean): OperationStatus {
   if (!o) return scheduled ? 'unconfirmed' : 'not-scheduled';
@@ -97,11 +101,26 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
 
   const tomorrow = addDays(today, 1);
 
+  // Actuals: a takeoff, arrival or cancellation fact from a source other than the schedule.
+  const isActual = (o: Observation) =>
+    o.source !== SCHEDULE_ONLY_SOURCE && (o.runwayTakeoffUtc !== undefined || o.arrived === true || o.cancelled === true);
+  // A covered date: the actuals source reported facts for it after the day was over at the origin,
+  // so a flight it did not report that day was not seen taking off.
+  const coveredDates = new Set(
+    input.observations.filter((o) => isActual(o) && toLocal(o.observedAt, tz).date > o.scheduledDate).map((o) => o.scheduledDate),
+  );
+  const reportedByActuals = new Set(
+    input.observations.filter((o) => o.source !== SCHEDULE_ONLY_SOURCE).map((o) => `${o.flightNumber}|${o.scheduledDate}`),
+  );
+
   const operation = (flightNumber: string, date: LocalDate) => {
-    const o = byKey.get(`${flightNumber}|${date}`);
+    const key = `${flightNumber}|${date}`;
+    const o = byKey.get(key);
     const firstSeen = input.firstSeen[flightNumber];
     const scheduled = firstSeen === undefined || date >= firstSeen;
-    return { o, status: statusOf(o, scheduled) };
+    let status = statusOf(o, scheduled);
+    if (status === 'unconfirmed' && coveredDates.has(date) && !reportedByActuals.has(key)) status = 'not-observed';
+    return { o, status };
   };
 
   /**
@@ -128,14 +147,12 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     return since ? { days, since } : { days };
   };
 
-  // Untracked: no takeoff, arrival or cancellation fact from an actuals source in the window plus tomorrow.
+  // Untracked: the flight's airline has no actuals fact on the route in the window plus tomorrow.
   const windowFrom = addDays(today, -HISTORY_DAYS);
-  const isActual = (o: Observation) =>
-    o.source !== SCHEDULE_ONLY_SOURCE && (o.runwayTakeoffUtc !== undefined || o.arrived === true || o.cancelled === true);
   const inWindow = input.observations.filter((o) => o.scheduledDate >= windowFrom && o.scheduledDate <= tomorrow);
   const routeHasActuals = inWindow.some(isActual);
-  const trackedFlights = new Set(inWindow.filter(isActual).map((o) => o.flightNumber));
-  const isTracked = (flightNumber: string) => !routeHasActuals || trackedFlights.has(flightNumber);
+  const trackedAirlines = new Set(inWindow.filter(isActual).map((o) => airlineOf(o.flightNumber)));
+  const isTracked = (flightNumber: string) => !routeHasActuals || trackedAirlines.has(airlineOf(flightNumber));
 
   // The day tracking began: every flight seen then is part of the baseline, not "new".
   const trackingStart = Object.values(input.firstSeen).sort()[0];
@@ -230,18 +247,30 @@ export function buildRouteView(input: RouteData, today: LocalDate): RouteView {
     week.rows.push({ date, cells });
   }
 
-  const delays = new Map<string, number[]>();
-  for (const week of history)
-    for (const row of week.rows)
-      for (const c of row.cells)
-        if (c.delayMinutes !== undefined) delays.set(c.flightNumber, [...(delays.get(c.flightNumber) ?? []), c.delayMinutes]);
   const punctuality: Record<string, Punctuality> = {};
-  for (const [flightNumber, d] of delays) punctuality[flightNumber] = punctualityOf(d);
+  for (const flightNumber of flights) {
+    const delays: number[] = [];
+    let coveredDays = 0;
+    let notObservedDays = 0;
+    for (const week of history)
+      for (const row of week.rows)
+        for (const c of row.cells) {
+          if (c.flightNumber !== flightNumber) continue;
+          if (c.delayMinutes !== undefined) delays.push(c.delayMinutes);
+          if (c.status === 'not-observed') notObservedDays++;
+          if (c.status === 'not-observed' || (OBSERVED.has(c.status) && coveredDates.has(row.date))) coveredDays++;
+        }
+    if (delays.length === 0 && coveredDays === 0) continue;
+    punctuality[flightNumber] = {
+      ...delaySummary(delays),
+      ...(coveredDays > 0 && { coveredDays, notObservedDays, observedShare: 1 - notObservedDays / coveredDays }),
+    };
+  }
 
   // Most punctual among tomorrow's flights; ties keep schedule order (the sort is stable).
   const candidates = schedule.flatMap((r) => {
-    const p = punctuality[r.flightNumber];
-    return p ? [{ flightNumber: r.flightNumber, ...p }] : [];
+    const typical = punctuality[r.flightNumber]?.typicalDelayMinutes;
+    return typical === undefined ? [] : [{ flightNumber: r.flightNumber, typicalDelayMinutes: typical, sampleDays: punctuality[r.flightNumber]!.sampleDays }];
   });
   const enough = candidates.filter((x) => x.sampleDays >= MIN_SAMPLE_DAYS);
   const mostPunctual = (

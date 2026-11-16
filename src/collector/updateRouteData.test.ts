@@ -110,7 +110,8 @@ describe('updateRouteData with actuals (AviationStack)', () => {
     data = updateRouteData(data, { observations: parseFlights(asCaiRuh, { observedAt: ACTUALS_RUN.toISOString() }) }, ACTUALS_RUN);
     const view = buildRouteView(data, '2026-11-16');
 
-    // Flights AeroDataBox schedules but AviationStack does not list (e.g. Riyadh Air) are untracked: no history column.
+    // A flight of an airline AviationStack does not list at all (Riyadh Air) is untracked: no history column.
+    // One of a listed airline that it did not report on a covered day (F3606) is not observed.
     expect(history(view, '2026-11-14')).toMatchObject({
       SV310: 'confirmed 11:14',
       XY274: 'arrival-pending 13:34',
@@ -119,9 +120,10 @@ describe('updateRouteData with actuals (AviationStack)', () => {
       XY272: 'arrival-pending 20:29',
       SV312: 'confirmed 20:37',
       MS647: 'cancelled -',
+      F3606: 'not-observed -',
     });
     expect(history(view, '2026-11-14')).not.toHaveProperty('RX320');
-    expect(history(view, '2026-11-15')).toMatchObject({ MS651: 'cancelled -', XY270: 'arrival-pending 14:52', SV310: 'unconfirmed -' });
+    expect(history(view, '2026-11-15')).toMatchObject({ MS651: 'cancelled -', XY270: 'arrival-pending 14:52', SV310: 'not-observed -' });
   });
 
   it('shows the recorded runway takeoffs in origin local time on top of the AeroDataBox schedule (RUH→CAI)', () => {

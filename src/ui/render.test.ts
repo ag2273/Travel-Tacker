@@ -56,7 +56,7 @@ describe('renderApp page', () => {
   it('summarises the cheapest fare and how many of tomorrow’s flights have a takeoff record', () => {
     const summary = text(slot(mount(), 'summary'));
     expect(summary).toContain('أرخص تذكرة غدًا 799 ر.س · النيل للطيران');
-    expect(summary).toContain('رحلات الغد 8 رحلات مباشرة، منها 6 لها سجل إقلاع');
+    expect(summary).toContain('رحلات الغد 9 رحلات مباشرة، منها 8 يُتابَع إقلاعها');
   });
 
   it('says no fare is available when the route has no priced fare', () => {
@@ -68,7 +68,7 @@ describe('renderApp page', () => {
   it('puts every flight of tomorrow with a known time on the timeline as a labelled button, stacking close ones', () => {
     const root = mount();
     const dots = [...slot(root, 'timeline')!.querySelectorAll<HTMLButtonElement>('button[data-flight]')];
-    expect(dots.map((d) => d.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'RX320', 'F3608', 'F3610', 'XY272', 'SV312']);
+    expect(dots.map((d) => d.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'RX320', 'F3608', 'XY264', 'F3610', 'XY272', 'SV312']);
     const dot = (f: string) => dots.find((d) => d.dataset.flight === f)!;
     expect(dot('SV310').getAttribute('aria-label')).toContain('SV310 10:35');
     expect(dot('RX320').dataset.tracked).toBe('false');
@@ -96,8 +96,8 @@ describe('renderApp page', () => {
     expect(rows.filter((r) => r.dataset.cheapest === 'true').map((r) => r.dataset.airline)).toEqual(['NP']);
   });
 
-  it('notes the flights without a takeoff record', () => {
-    expect(text(slot(mount(), 'untracked'))).toContain('RX320، F3610');
+  it('notes the flights of airlines no source tracks', () => {
+    expect(text(slot(mount(), 'untracked'))).toBe('رحلات لا يتوفر لها وقت إقلاع فعلي، فلا تظهر في الخريطة: RX320');
   });
 
   it('writes every number in Western digits', () => {
@@ -149,7 +149,7 @@ describe('renderApp page', () => {
     expect(text(slot(root, 'header'))).toContain('From Cairo to Riyadh');
     expect(text(action(root, 'flip'))).toBe('Riyadh → Cairo');
     expect(text(slot(root, 'summary'))).toContain('Cheapest fare tomorrow 799 SAR · Nile Air');
-    expect(text(slot(root, 'summary'))).toContain('8 direct flights, 6 with a takeoff record');
+    expect(text(slot(root, 'summary'))).toContain('9 direct flights, 8 with takeoff tracking');
     expect(text(slot(root, 'fares'))).toContain('Riyadh Air Not available');
     expect(page).toContain('Data: AeroDataBox');
     expect(page).not.toMatch(/[؀-ۿ]/);
@@ -180,14 +180,16 @@ describe('renderApp delay vs schedule', () => {
     const map = slot(root, 'heatmap')!;
     expect(text(map)).toContain('آخر 16 يومًا في نظرة واحدة');
     const rows = [...map.querySelectorAll<HTMLElement>('button[data-flight]')];
-    expect(rows.map((r) => r.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'F3608', 'XY272', 'SV312']);
+    expect(rows.map((r) => r.dataset.flight)).toEqual(['SV310', 'XY274', 'XY270', 'F3608', 'F3610', 'XY272', 'SV312', 'XY264']);
     const cells = [...heatRow(root, 'SV310').querySelectorAll<HTMLElement>('[data-date]')];
     expect(cells).toHaveLength(16);
     expect(cells[0]!.dataset.date).toBe('2026-10-30');
     expect(cells[15]!.dataset.date).toBe('2026-11-14');
     expect(cells[15]!.dataset.tier).toBe('moderate'); // +39
     expect(cells[13]!.dataset.tier).toBe('very-late'); // +139 on 12 Nov
-    expect(cells[0]!.dataset.tier).toBeUndefined(); // unconfirmed: no data
+    expect(cells[0]!.dataset.tier).toBeUndefined(); // no takeoff observed
+    expect(cells[0]!.dataset.status).toBe('not-observed');
+    expect(cells[0]!.textContent).toBe('–');
     const xy270 = [...heatRow(root, 'XY270').querySelectorAll<HTMLElement>('[data-date]')];
     expect(xy270.find((c) => c.dataset.date === '2026-11-07')?.dataset.tier).toBe('very-late'); // after midnight
     const cancelled = heatRow(root, 'SV312').querySelector<HTMLElement>('[data-date="2026-11-12"]')!;
@@ -207,7 +209,7 @@ describe('renderApp delay vs schedule', () => {
     expect(text(s)).toContain('SV310 · 10:35');
     expect(text(s)).toContain('السعودية');
     expect(text(s)).toContain(
-      'تقلع عادةً متأخرة 34 دقيقة عن موعدها، ولم تلتزم بالموعد في أي يوم، وكان أسوأ تأخير ساعتين و19 دقيقة. منتظمة منذ 5 أيام متتالية. أرخص تذكرة على السعودية غدًا 1,682 ر.س.',
+      'تقلع عادةً متأخرة 34 دقيقة عن موعدها، ولم تلتزم بالموعد في أي يوم، وكان أسوأ تأخير ساعتين و19 دقيقة. لم يُرصد إقلاعها في 8 من آخر 16 يومًا. منتظمة منذ 5 أيام متتالية. أرخص تذكرة على السعودية غدًا 1,682 ر.س.',
     );
     expect(text(s)).toContain('آخر 16 يومًا، الأحدث أولاً');
     expect(text(s)).toContain('اسحب لعرض الأيام الأقدم');
@@ -216,7 +218,7 @@ describe('renderApp delay vs schedule', () => {
     expect(text(days[0]!)).toBe('14 نوفمبر 11:14 +39 د');
     expect(text(days[2]!)).toBe('12 نوفمبر 12:54 +2 س 19 د');
     expect(text(days[5]!)).toBe('9 نوفمبر 11:03 +28 د حُوِّلت');
-    expect(text(days[8]!)).toBe('6 نوفمبر — غير موثّق');
+    expect(text(days[8]!)).toBe('6 نوفمبر — لم يُرصد إقلاعها');
     expect(root.ownerDocument.activeElement?.getAttribute('data-action')).toBe('close');
 
     action(root, 'close').click();
@@ -264,7 +266,7 @@ describe('renderApp delay vs schedule', () => {
     dot(en, 'SV310').click();
     const s = text(sheet(en));
     expect(s).toContain(
-      'Usually takes off 34 minutes late, was never on time, and its worst delay was 2 hours 19 minutes. Regular for 5 days in a row. Cheapest Saudia fare tomorrow: 1,682 SAR.',
+      'Usually takes off 34 minutes late, was never on time, and its worst delay was 2 hours 19 minutes. No takeoff observed on 8 of the last 16 days. Regular for 5 days in a row. Cheapest Saudia fare tomorrow: 1,682 SAR.',
     );
     expect(text(sheet(en)!.querySelector('[data-day="2026-11-12"]'))).toBe('12 Nov 12:54 +2 h 19 min');
     expect(text(en)).not.toMatch(/[\u0600-\u06FF]/);
@@ -326,8 +328,8 @@ describe('renderApp favourites (رحلاتي)', () => {
   it('puts favourites first in the heat map, starred', () => {
     localStorage.setItem('favourites', JSON.stringify(['SV312', 'XY270']));
     const rows = [...slot(mount(), 'heatmap')!.querySelectorAll<HTMLElement>('button[data-flight]')];
-    expect(rows.map((r) => r.dataset.flight)).toEqual(['XY270', 'SV312', 'SV310', 'XY274', 'F3608', 'XY272']);
-    expect(rows.map((r) => r.dataset.starred ?? 'false')).toEqual(['true', 'true', 'false', 'false', 'false', 'false']);
+    expect(rows.map((r) => r.dataset.flight)).toEqual(['XY270', 'SV312', 'SV310', 'XY274', 'F3608', 'F3610', 'XY272', 'XY264']);
+    expect(rows.map((r) => r.dataset.starred ?? 'false')).toEqual(['true', 'true', 'false', 'false', 'false', 'false', 'false', 'false']);
   });
 
   it('expands one favourite at a time in place, with its days, without opening the sheet', () => {
@@ -394,6 +396,66 @@ describe('renderApp favourites (رحلاتي)', () => {
     const root = mount('en');
     expect(text(favs(root))).toContain('My flights');
     expect(text(favs(root))).toContain('Regular for 5 days');
+    expect(text(root)).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});
+
+describe('renderApp not observed', () => {
+  const sheet = (root: HTMLElement) => slot(root, 'sheet');
+  const dot = (root: HTMLElement, f: string) => slot(root, 'timeline')!.querySelector<HTMLButtonElement>(`[data-flight="${f}"]`)!;
+  const heatRows = (root: HTMLElement) =>
+    [...slot(root, 'heatmap')!.querySelectorAll<HTMLElement>('button[data-flight]')].map((r) => r.dataset.flight);
+  const favItems = (root: HTMLElement) =>
+    [...slot(root, 'favourites')!.querySelectorAll<HTMLElement>('[data-favourite]')].map((x) => x.dataset.favourite);
+
+  it('marks days with no observed takeoff in the heat map with their own look and legend entry', () => {
+    const map = slot(mount(), 'heatmap')!;
+    const cells = [...map.querySelectorAll<HTMLElement>('[data-flight="XY264"] [data-date]')];
+    expect(cells).toHaveLength(16);
+    expect(cells.every((c) => c.dataset.status === 'not-observed' && c.textContent === '–')).toBe(true);
+    expect(map.querySelector('.swatch[data-key="not-observed"]')).not.toBeNull();
+    expect(text(map)).toContain('لم يُرصد إقلاع');
+  });
+
+  it('puts flights with no observed takeoff last in the heat map, even when starred', () => {
+    localStorage.setItem('favourites', JSON.stringify(['XY264', 'SV312']));
+    expect(heatRows(mount())).toEqual(['SV312', 'SV310', 'XY274', 'XY270', 'F3608', 'F3610', 'XY272', 'XY264']);
+  });
+
+  it('puts a favourite with no observed takeoff last in رحلاتي, saying so', () => {
+    localStorage.setItem('favourites', JSON.stringify(['XY264', 'SV312', 'SV310']));
+    const root = mount();
+    expect(favItems(root)).toEqual(['SV310', 'SV312', 'XY264']);
+    expect(text(slot(root, 'favourites')!.querySelector('[data-favourite="XY264"]'))).toContain('16:45 XY264 · طيران ناس لم يُرصد إقلاعها مؤخرًا');
+  });
+
+  it('gives the timeline dot of a flight never seen taking off its own look', () => {
+    const root = mount();
+    expect(dot(root, 'XY264').dataset.observed).toBe('none');
+    expect(dot(root, 'XY264').dataset.tracked).toBe('true');
+    expect(dot(root, 'XY264').getAttribute('aria-label')).toContain('لم يُرصد إقلاعها');
+    expect(dot(root, 'SV310').dataset.observed).toBeUndefined();
+  });
+
+  it('explains in the sheet that no takeoff was observed, with day cards', () => {
+    const root = mount();
+    dot(root, 'XY264').click();
+    expect(text(sheet(root))).toContain(
+      'لم يُرصد إقلاعها في أي يوم من آخر 16 يومًا رغم ظهورها في الجدول، فربما لا تُشغَّل فعلًا على هذا الخط. أرخص تذكرة على طيران ناس غدًا 879 ر.س.',
+    );
+    expect(text(sheet(root)!.querySelector('[data-day="2026-11-14"]'))).toBe('14 نوفمبر — لم يُرصد إقلاعها');
+  });
+
+  it('writes the same in English', () => {
+    localStorage.setItem('favourites', JSON.stringify(['XY264']));
+    const root = mount('en');
+    expect(text(slot(root, 'favourites'))).toContain('No takeoff observed recently');
+    expect(text(slot(root, 'heatmap'))).toContain('no takeoff observed');
+    dot(root, 'XY264').click();
+    expect(text(sheet(root))).toContain(
+      'No takeoff was observed on any of the last 16 days although it is in the schedule, so it may not actually operate on this route.',
+    );
+    expect(text(sheet(root)!.querySelector('[data-day="2026-11-14"]'))).toBe('14 Nov — No takeoff observed');
     expect(text(root)).not.toMatch(/[\u0600-\u06FF]/);
   });
 });

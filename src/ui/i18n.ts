@@ -22,7 +22,7 @@ export interface Strings {
   sar: string;
   notAvailable: string;
   flightsTomorrow: string;
-  /** "8 رحلات مباشرة، منها 6 لها سجل إقلاع" without the leading count. */
+  /** "8 رحلات مباشرة، منها 6 يُتابَع إقلاعها" without the leading count. */
   flightsNote: (count: number, tracked: number) => string;
   mostPunctual: string;
   /** "عادةً +23 د" */
@@ -32,8 +32,16 @@ export interface Strings {
   delay: (minutes: number) => string;
   /** A duration in words: "ساعتين و19 دقيقة". */
   duration: (minutes: number) => string;
-  /** The flight sheet's paragraph for a flight with a delay record. */
-  describe: (p: { typical: number; onTimePercent: number; worst: number; streakDays: number; fare?: { airline: string; price: string } }) => string;
+  /**
+   * The flight sheet's paragraph for a tracked flight with a delay record or days
+   * with no observed takeoff (`notObserved`: of the last `of` covered days).
+   */
+  describe: (p: {
+    delays?: { typical: number; onTimePercent: number; worst: number };
+    notObserved?: { days: number; of: number };
+    streakDays: number;
+    fare?: { airline: string; price: string };
+  }) => string;
   /** The same for a flight without one. */
   describeUntracked: (fare?: { airline: string; price: string }) => string;
   /** Day card text for a day without a takeoff time, and the diverted mark. */
@@ -44,7 +52,7 @@ export interface Strings {
   close: string;
   heatTitle: (days: number) => string;
   heatHint: string;
-  legend: { onTime: string; moderate: string; late: string; veryLate: string; cancelled: string; noData: string };
+  legend: { onTime: string; moderate: string; late: string; veryLate: string; cancelled: string; notObserved: string; noData: string };
   favouritesTitle: string;
   favouritesEmpty: string;
   favouritesNote: string;
@@ -52,7 +60,7 @@ export interface Strings {
   inFavourites: string;
   removeFavourite: string;
   /** The line under a favourite: its regularity or why there is none. */
-  favouriteSub: (f: { tracked: boolean; scheduled: boolean; hasDelays: boolean; streakDays: number }) => string;
+  favouriteSub: (f: { tracked: boolean; neverObserved: boolean; scheduled: boolean; hasDelays: boolean; streakDays: number }) => string;
   timelineTitle: string;
   timelineHint: string;
   timeNotConfirmed: (flights: string[]) => string;
@@ -81,6 +89,11 @@ function arDuration(minutes: number): string {
   if (h === 0) return mins;
   const hours = arCount(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
   return m ? `${hours} و${mins}` : hours;
+}
+
+/** "آخر 16 يومًا", "آخر 5 أيام", "آخر يومين". */
+function arLastDays(n: number): string {
+  return `آخر ${arCount(n, 'يوم', 'يومين', 'أيام', 'يومًا')}`;
 }
 
 function shortDelay(minutes: number, hour: string, minute: string): string {
@@ -118,8 +131,8 @@ const ar: Strings = {
   flightsTomorrow: 'رحلات الغد',
   flightsNote: (n, tracked) => {
     const noun = n === 1 ? 'رحلة مباشرة' : n === 2 ? 'رحلتان مباشرتان' : n <= 10 ? 'رحلات مباشرة' : 'رحلة مباشرة';
-    if (tracked === 0) return `${noun}، لا سجل إقلاع لأي منها`;
-    return `${noun}، منها ${tracked} لها سجل إقلاع`;
+    if (tracked === 0) return `${noun}، لا يُتابَع إقلاع أي منها`;
+    return `${noun}، منها ${tracked} يُتابَع إقلاعها`;
   },
   mostPunctual: 'أكثر الرحلات التزامًا',
   usually: (d) => `عادةً ${d}`,
@@ -127,15 +140,24 @@ const ar: Strings = {
   // The left-to-right mark keeps "+39" together in right-to-left text (otherwise it shows as "39+").
   delay: (m) => (m === 0 ? 'في الموعد' : m < 0 ? `مبكرة ${shortDelay(-m, 'س', 'د')}` : `\u200E+${shortDelay(m, 'س', 'د')}`),
   duration: arDuration,
-  describe: ({ typical, onTimePercent, worst, streakDays, fare }) => {
-    let s = typical > 0 ? `تقلع عادةً متأخرة ${arDuration(typical)} عن موعدها` : 'تقلع عادةً في موعدها';
-    s += onTimePercent > 0 ? `، والتزمت بالموعد في ${onTimePercent}% من الأيام` : '، ولم تلتزم بالموعد في أي يوم';
-    if (worst > 0) s += `، وكان أسوأ تأخير ${arDuration(worst)}`;
-    s += '.';
-    if (streakDays > 0)
-      s += ` منتظمة منذ ${arCount(streakDays, 'يوم واحد', 'يومين متتاليين', 'أيام متتالية', 'يومًا متتاليًا')}.`;
-    if (fare) s += ` أرخص تذكرة على ${fare.airline} غدًا ${fare.price} ر.س.`;
-    return s;
+  describe: ({ delays, notObserved, streakDays, fare }) => {
+    const parts: string[] = [];
+    if (delays) {
+      const { typical, onTimePercent, worst } = delays;
+      let d = typical > 0 ? `تقلع عادةً متأخرة ${arDuration(typical)} عن موعدها` : 'تقلع عادةً في موعدها';
+      d += onTimePercent > 0 ? `، والتزمت بالموعد في ${onTimePercent}% من الأيام` : '، ولم تلتزم بالموعد في أي يوم';
+      if (worst > 0) d += `، وكان أسوأ تأخير ${arDuration(worst)}`;
+      parts.push(`${d}.`);
+    }
+    if (notObserved && notObserved.days > 0) {
+      const { days, of } = notObserved;
+      if (days < of) parts.push(`لم يُرصد إقلاعها في ${days} من ${arLastDays(of)}.`);
+      else if (of === 1) parts.push('لم يُرصد إقلاعها في آخر يوم رغم ظهورها في الجدول، فربما لا تُشغَّل فعلًا على هذا الخط.');
+      else parts.push(`لم يُرصد إقلاعها في أي يوم من ${arLastDays(of)} رغم ظهورها في الجدول، فربما لا تُشغَّل فعلًا على هذا الخط.`);
+    }
+    if (streakDays > 0) parts.push(`منتظمة منذ ${arCount(streakDays, 'يوم واحد', 'يومين متتاليين', 'أيام متتالية', 'يومًا متتاليًا')}.`);
+    if (fare) parts.push(`أرخص تذكرة على ${fare.airline} غدًا ${fare.price} ر.س.`);
+    return parts.join(' ');
   },
   describeUntracked: (fare) =>
     'لا يتوفر مصدر يتابع وقت إقلاعها الفعلي، لذا لا يوجد لها سجل تأخير.' +
@@ -144,6 +166,7 @@ const ar: Strings = {
     cancelled: 'أُلغيت',
     'arrived-no-takeoff-time': 'وصلت',
     unconfirmed: 'غير موثّق',
+    'not-observed': 'لم يُرصد إقلاعها',
     'not-scheduled': 'غير مجدولة',
     diverted: 'حُوِّلت',
   },
@@ -159,6 +182,7 @@ const ar: Strings = {
     late: '46 د – 2 س',
     veryLate: 'أكثر من 2 س',
     cancelled: 'ملغاة',
+    notObserved: 'لم يُرصد إقلاع',
     noData: 'لا بيانات',
   },
   favouritesTitle: 'رحلاتي',
@@ -167,8 +191,9 @@ const ar: Strings = {
   addFavourite: 'أضف إلى رحلاتي',
   inFavourites: 'في رحلاتي',
   removeFavourite: 'إزالة من رحلاتي',
-  favouriteSub: ({ tracked, scheduled, hasDelays, streakDays }) => {
+  favouriteSub: ({ tracked, neverObserved, scheduled, hasDelays, streakDays }) => {
     if (!tracked) return 'لا يوجد سجل إقلاع';
+    if (neverObserved) return 'لم يُرصد إقلاعها مؤخرًا';
     if (!scheduled) return 'غير مجدولة غدًا';
     if (!hasDelays) return 'بدأ تتبعها حديثًا';
     if (streakDays === 0) return 'انقطع انتظامها مؤخرًا';
@@ -223,25 +248,40 @@ const en: Strings = {
   flightsTomorrow: "Tomorrow's flights",
   flightsNote: (n, tracked) => {
     const noun = n === 1 ? 'direct flight' : 'direct flights';
-    return tracked === 0 ? `${noun}, none with a takeoff record` : `${noun}, ${tracked} with a takeoff record`;
+    return tracked === 0 ? `${noun}, none with takeoff tracking` : `${noun}, ${tracked} with takeoff tracking`;
   },
   mostPunctual: 'Most punctual',
   usually: (d) => `usually ${d}`,
   notEnoughData: 'Not enough data',
   delay: (m) => (m === 0 ? 'on time' : m < 0 ? `${shortDelay(-m, 'h', 'min')} early` : `+${shortDelay(m, 'h', 'min')}`),
   duration: enDuration,
-  describe: ({ typical, onTimePercent, worst, streakDays, fare }) => {
-    let s = typical > 0 ? `Usually takes off ${enDuration(typical)} late` : 'Usually takes off on time';
-    s += onTimePercent > 0 ? `, was on time on ${onTimePercent}% of days` : ', was never on time';
-    s += worst > 0 ? `, and its worst delay was ${enDuration(worst)}.` : '.';
-    if (streakDays > 0) s += ` Regular for ${enCount(streakDays, 'day')} in a row.`;
-    return s + enFare(fare);
+  describe: ({ delays, notObserved, streakDays, fare }) => {
+    const parts: string[] = [];
+    if (delays) {
+      const { typical, onTimePercent, worst } = delays;
+      let d = typical > 0 ? `Usually takes off ${enDuration(typical)} late` : 'Usually takes off on time';
+      d += onTimePercent > 0 ? `, was on time on ${onTimePercent}% of days` : ', was never on time';
+      d += worst > 0 ? `, and its worst delay was ${enDuration(worst)}.` : '.';
+      parts.push(d);
+    }
+    if (notObserved && notObserved.days > 0) {
+      const { days, of } = notObserved;
+      const last = of === 1 ? 'the last day' : `the last ${of} days`;
+      if (days < of) parts.push(`No takeoff observed on ${days} of ${last}.`);
+      else
+        parts.push(
+          `No takeoff was observed on ${of === 1 ? last : `any of ${last}`} although it is in the schedule, so it may not actually operate on this route.`,
+        );
+    }
+    if (streakDays > 0) parts.push(`Regular for ${enCount(streakDays, 'day')} in a row.`);
+    return (parts.join(' ') + enFare(fare)).trim();
   },
   describeUntracked: (fare) => 'No source tracks its actual takeoff time, so it has no delay record.' + enFare(fare),
   dayStatus: {
     cancelled: 'Cancelled',
     'arrived-no-takeoff-time': 'Arrived',
     unconfirmed: 'Unconfirmed',
+    'not-observed': 'No takeoff observed',
     'not-scheduled': 'Not scheduled',
     diverted: 'Diverted',
   },
@@ -257,6 +297,7 @@ const en: Strings = {
     late: '46 min – 2 h',
     veryLate: 'over 2 h',
     cancelled: 'cancelled',
+    notObserved: 'no takeoff observed',
     noData: 'no data',
   },
   favouritesTitle: 'My flights',
@@ -265,8 +306,9 @@ const en: Strings = {
   addFavourite: 'Add to my flights',
   inFavourites: 'In my flights',
   removeFavourite: 'Remove from my flights',
-  favouriteSub: ({ tracked, scheduled, hasDelays, streakDays }) => {
+  favouriteSub: ({ tracked, neverObserved, scheduled, hasDelays, streakDays }) => {
     if (!tracked) return 'No takeoff record';
+    if (neverObserved) return 'No takeoff observed recently';
     if (!scheduled) return 'Not scheduled tomorrow';
     if (!hasDelays) return 'Tracking started recently';
     if (streakDays === 0) return 'Recently irregular';
