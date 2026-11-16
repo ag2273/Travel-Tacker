@@ -1,0 +1,118 @@
+{
+  "source": "FlightAware flight activity history (last 14 days), read by hand from screenshots on 2026-11-16",
+  "route": "CAI-RUH",
+  "timeZone": "EET (UTC+2), Cairo local departure time",
+  "utcOffsetHours": 2,
+  "notes": [
+    "Departure is FlightAware's actual departure time; it matched AviationStack's runway takeoff within a minute where both exist (F3608 14 Nov 18:09 vs 18:10).",
+    "arrived=false where FlightAware shows the arrival as estimated (italic, '?').",
+    "Rows starting 'Near …' with 'First seen' are partial tracks, not a Cairo departure: left out.",
+    "Dates not listed: FlightAware has no flight that day; left without data.",
+    "No history in the last 14 days: MSR651, MSR647, RXI320, RBG410, RXI332.",
+    "KNE264 (XY264) and KNE268 (XY268) fly CAI->ELQ. SVA418 is filed to RUH but its 1:20-1:30 durations, the 5 Nov MED arrival and SVA417 departing MED every day show it flies to Madinah: recorded as flying elsewhere (last takeoff 15 Nov 15:26)."
+  ],
+  "flights": {
+    "SV312": {
+      "02": "20:53",
+      "03": "20:35",
+      "04": "20:04",
+      "05": "22:02",
+      "06": "20:09",
+      "07": "21:16",
+      "08": "20:29",
+      "09": "21:40",
+      "10": "20:05",
+      "11": "20:12",
+      "12": "21:03",
+      "13": "20:46",
+      "14": "20:38",
+      "15": "20:03"
+    },
+    "SV310": {
+      "02": "cancelled",
+      "03": "cancelled",
+      "07": "12:11",
+      "08": "11:04",
+      "09": "11:03?",
+      "10": "10:54",
+      "11": "11:12",
+      "12": "12:54",
+      "13": "10:53",
+      "14": "11:15"
+    },
+    "XY274": {
+      "11": "12:07",
+      "12": "13:01",
+      "13": "12:40",
+      "14": "13:35",
+      "15": "13:03"
+    },
+    "XY270": {
+      "05": "15:00",
+      "06": "20:57",
+      "08": "16:35",
+      "10": "14:55",
+      "11": "19:41",
+      "12": "14:15",
+      "13": "13:38",
+      "14": "13:59",
+      "15": "14:53"
+    },
+    "XY272": {
+      "11": "20:39",
+      "12": "20:06",
+      "13": "20:50",
+      "14": "20:29",
+      "15": "20:12"
+    },
+    "F3608": {
+      "02": "15:24",
+      "03": "15:13",
+      "04": "18:46",
+      "06": "15:15",
+      "07": "15:36",
+      "08": "15:44",
+      "09": "16:08",
+      "10": "16:23",
+      "11": "15:13",
+      "12": "17:15",
+      "13": "15:26",
+      "14": "18:10",
+      "15": "15:44"
+    },
+    "NP251": {
+      "06": "12:10",
+      "07": "11:35",
+      "10": "11:30",
+      "12": "11:30",
+      "15": "11:54"
+    },
+    "NE164": {
+      "05": "12:10",
+      "09": "11:50"
+    }
+  },
+  "elsewhere": {
+    "XY264": {
+      "arr": "ELQ",
+      "last": {
+        "date": "2026-11-08",
+        "runway": "10:43"
+      }
+    },
+    "XY268": {
+      "arr": "ELQ",
+      "last": {
+        "date": "2026-11-15",
+        "runway": "15:17"
+      }
+    },
+    "SV418": {
+      "arr": "MED",
+      "last": {
+        "date": "2026-11-15",
+        "runway": "15:26"
+      }
+    }
+  }
+}
