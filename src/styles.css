@@ -18,7 +18,7 @@
   --heat-ok: #CFE0D2;
   --heat-mid: #F0C46E;
   --heat-late: #D06A25;
-  --heat-vlate: #6E1F10;
+  --heat-vlate: #5B2A86;
   --heat-late-ink: #FFFFFF;
   --cancel: #1F1B16;
   --cancel-ink: #F6F1E7;
@@ -44,7 +44,7 @@
     --heat-ok: #2C4A3A;
     --heat-mid: #9C7424;
     --heat-late: #D9692A;
-    --heat-vlate: #FF6B4A;
+    --heat-vlate: #D58CFF;
     --cancel: #EEE7D9;
     --cancel-ink: #14120E;
     --none: #2A261F;
@@ -69,7 +69,7 @@
   --heat-ok: #2C4A3A;
   --heat-mid: #9C7424;
   --heat-late: #D9692A;
-  --heat-vlate: #FF6B4A;
+  --heat-vlate: #D58CFF;
   --cancel: #EEE7D9;
   --cancel-ink: #14120E;
   --none: #2A261F;
@@ -285,6 +285,8 @@ html[dir="ltr"] .days-fade { background: linear-gradient(to left, var(--surface)
 }
 .chip[data-tier] { background: var(--tier); }
 .chip[data-tier="late"], .chip[data-tier="very-late"] { color: #FFFFFF; }
+:root[data-theme="dark"] .chip[data-tier="very-late"] { color: #14120E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip[data-tier="very-late"] { color: #14120E; } }
 .caret { flex-shrink: 0; color: var(--muted); }
 .fav[data-open] .caret { transform: rotate(180deg); }
 .fav-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
