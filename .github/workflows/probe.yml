@@ -14,21 +14,31 @@ jobs:
         env:
           AL: ${{ secrets.AIRLABS_API_KEY }}
           AS: ${{ secrets.AVIATIONSTACK_API_KEY }}
+          RK: ${{ secrets.RAPIDAPI_API_KEY }}
         run: |
           set +e
-          mkdir -p probe
-          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes}" > probe/summary5.txt
-          g() { curl -sS -m 40 -o "probe/$1.json" -w "$1 %{http_code}\n" "$2" >> probe/summary5.txt; sleep 2; }
-          curl -sS -m 30 -o /dev/null -w "https://travel-tacker.pages.dev/ %{http_code}\n" "https://travel-tacker.pages.dev/" >> probe/summary5.txt
-          curl -sS -m 30 -o /dev/null -w "https://travel-tacker.pages.dev/data/snapshot.json %{http_code}\n" "https://travel-tacker.pages.dev/data/snapshot.json" >> probe/summary5.txt
-          curl -sS -m 30 -o /dev/null -w "https://wt.nileorbit.com/ %{http_code}\n" "https://wt.nileorbit.com/" >> probe/summary5.txt
-          curl -sS -m 30 -o /dev/null -w "https://wt.nileorbit.com/data/snapshot.json %{http_code}\n" "https://wt.nileorbit.com/data/snapshot.json" >> probe/summary5.txt
-          curl -sS -m 30 "https://travel-tacker.pages.dev/data/snapshot.json" | head -c 120 >> probe/summary5.txt; echo >> probe/summary5.txt
-          for f in probe/*.json probe/*.html; do
+          mkdir -p probe/cov
+          S=probe/cov/summary.txt
+          echo "secrets present: airlabs=${AL:+yes} aviationstack=${AS:+yes} rapid=${RK:+yes}" > $S
+          g() { curl -sS -m 40 -o "probe/cov/$1.json" -w "$1 %{http_code}\n" "${@:2}" >> $S; sleep 2; }
+          # AviationStack by flight number (recent days) for flynas/flyadeal/Saudia flights it never returned by route.
+          for f in XY264 XY268 F3606 SV418 XY263 XY267 F3605 SV417; do
+            g "as-$f" "https://api.aviationstack.com/v1/flights?access_key=$AS&flight_iata=$f&limit=20"
+          done
+          # AirLabs latest instance of every untracked flight.
+          for f in XY264 XY268 F3606 SV418 E5410 RX320 RX332 NE164 XY263 XY267 F3605 SV417 NP152 E5411 RX331; do
+            g "al-$f" "https://airlabs.co/api/v9/flight?api_key=$AL&flight_iata=$f"
+          done
+          # AeroDataBox status of yesterday's operation (Cairo date).
+          for f in XY264 F3606 XY263 F3605; do
+            g "adb-$f" -H "X-RapidAPI-Key: $RK" -H "X-RapidAPI-Host: aerodatabox.p.rapidapi.com" "https://aerodatabox.p.rapidapi.com/flights/number/$f/2026-11-15?withAircraftImage=false&withLocation=false"
+          done
+          for f in probe/cov/*.json; do
             [ -n "$AL" ] && sed -i "s/$AL/REDACTED/g" "$f"
             [ -n "$AS" ] && sed -i "s/$AS/REDACTED/g" "$f"
+            [ -n "$RK" ] && sed -i "s/$RK/REDACTED/g" "$f"
           done
-          cat probe/summary5.txt
+          cat $S
       - name: Commit results
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
