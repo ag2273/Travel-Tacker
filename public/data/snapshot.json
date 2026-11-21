@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-11-21T00:45:47.194Z",
+ "generatedAt": "2026-11-21T03:19:20.961Z",
  "routes": [
   {
    "id": "CAI-RUH",
@@ -30,7 +30,9 @@
     "SM431": "2026-11-18",
     "MS649": "2026-11-19",
     "NE160": "2026-11-20",
-    "J9164": "2026-11-20"
+    "J9164": "2026-11-20",
+    "NE162": "2026-11-21",
+    "J9160": "2026-11-21"
    },
    "observations": [
     {
@@ -1604,6 +1606,23 @@
      "observedAt": "2026-11-19T01:04:56.478Z"
     },
     {
+     "flightNumber": "F3608",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T13:05:00Z",
+     "runwayTakeoffUtc": "2026-11-20T13:07:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T15:25:00Z"
+    },
+    {
+     "flightNumber": "J9160",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-19T23:00:00Z"
+    },
+    {
      "flightNumber": "MS647",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T15:25:00Z",
@@ -1628,11 +1647,36 @@
      "cancelled": true
     },
     {
+     "flightNumber": "MS651",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T05:55:00Z",
+     "cancelled": true
+    },
+    {
      "flightNumber": "NE160",
      "scheduledDate": "2026-11-20",
      "source": "aviationstack",
      "observedAt": "2026-11-20T03:36:16.047Z",
      "scheduledDepartureUtc": "2026-11-19T23:00:00Z"
+    },
+    {
+     "flightNumber": "NE160",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-19T23:00:00Z",
+     "runwayTakeoffUtc": "2026-11-20T05:00:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T07:12:00Z"
+    },
+    {
+     "flightNumber": "NE162",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T21:50:00Z"
     },
     {
      "flightNumber": "NE164",
@@ -1655,6 +1699,16 @@
      "source": "aviationstack",
      "observedAt": "2026-11-20T03:36:16.047Z",
      "scheduledDepartureUtc": "2026-11-20T09:35:00Z"
+    },
+    {
+     "flightNumber": "NP251",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T09:35:00Z",
+     "runwayTakeoffUtc": "2026-11-20T10:21:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T12:47:00Z"
     },
     {
      "flightNumber": "RX320",
@@ -1695,6 +1749,16 @@
      "scheduledDepartureUtc": "2026-11-20T08:30:00Z"
     },
     {
+     "flightNumber": "SM461",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T08:30:00Z",
+     "runwayTakeoffUtc": "2026-11-20T09:07:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T11:16:00Z"
+    },
+    {
      "flightNumber": "SV310",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T08:35:00Z",
@@ -1709,6 +1773,16 @@
      "source": "aerodatabox",
      "observedAt": "2026-11-19T01:04:56.478Z",
      "airlineName": "Saudi Arabian"
+    },
+    {
+     "flightNumber": "SV312",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T17:55:00Z",
+     "runwayTakeoffUtc": "2026-11-20T18:00:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T20:18:00Z"
     },
     {
      "flightNumber": "SV418",
@@ -1743,6 +1817,16 @@
      "airlineName": "flynas"
     },
     {
+     "flightNumber": "XY270",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T11:25:00Z",
+     "runwayTakeoffUtc": "2026-11-20T12:15:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T14:26:00Z"
+    },
+    {
      "flightNumber": "XY272",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T17:40:00Z",
@@ -1751,12 +1835,32 @@
      "airlineName": "flynas"
     },
     {
+     "flightNumber": "XY272",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T17:40:00Z",
+     "runwayTakeoffUtc": "2026-11-20T18:15:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T20:32:00Z"
+    },
+    {
      "flightNumber": "XY274",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T10:10:00Z",
      "source": "aerodatabox",
      "observedAt": "2026-11-19T01:04:56.478Z",
      "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY274",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T10:10:00Z",
+     "runwayTakeoffUtc": "2026-11-20T08:47:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T11:03:00Z"
     },
     {
      "flightNumber": "XY276",
@@ -1806,6 +1910,14 @@
      "airlineName": "EgyptAir"
     },
     {
+     "flightNumber": "MS651",
+     "scheduledDate": "2026-11-21",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-21T06:00:00Z",
+     "cancelled": true
+    },
+    {
      "flightNumber": "NE164",
      "scheduledDate": "2026-11-21",
      "notOperating": true,
@@ -1818,6 +1930,13 @@
      "notOperating": true,
      "source": "aerodatabox",
      "observedAt": "2026-11-20T01:11:54.779Z"
+    },
+    {
+     "flightNumber": "NP251",
+     "scheduledDate": "2026-11-21",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-21T09:35:00Z"
     },
     {
      "flightNumber": "RX320",
@@ -1849,6 +1968,13 @@
      "source": "aerodatabox",
      "observedAt": "2026-11-20T01:11:54.779Z",
      "airlineName": "Air Cairo"
+    },
+    {
+     "flightNumber": "SM461",
+     "scheduledDate": "2026-11-21",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-21T08:30:00Z"
     },
     {
      "flightNumber": "SV310",
@@ -2181,6 +2307,9 @@
     },
     "XY276": {
      "checkedAt": "2026-11-18T03:45:25.611Z"
+    },
+    "J9164": {
+     "checkedAt": "2026-11-21T03:19:20.961Z"
     }
    }
   },
@@ -2211,7 +2340,8 @@
     "SM432": "2026-11-18",
     "MS650": "2026-11-19",
     "NE161": "2026-11-20",
-    "NE165": "2026-11-20"
+    "NE165": "2026-11-20",
+    "J9161": "2026-11-21"
    },
    "observations": [
     {
@@ -3780,6 +3910,23 @@
      "scheduledDepartureUtc": "2026-11-20T09:00:00Z"
     },
     {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T09:00:00Z",
+     "runwayTakeoffUtc": "2026-11-20T09:10:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T11:28:00Z"
+    },
+    {
+     "flightNumber": "J9161",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T02:25:00Z"
+    },
+    {
      "flightNumber": "MS652",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T10:00:00Z",
@@ -3796,11 +3943,27 @@
      "cancelled": true
     },
     {
+     "flightNumber": "MS652",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T09:55:00Z",
+     "cancelled": true
+    },
+    {
      "flightNumber": "NE161",
      "scheduledDate": "2026-11-20",
      "source": "aviationstack",
      "observedAt": "2026-11-20T03:36:16.047Z",
      "scheduledDepartureUtc": "2026-11-20T08:00:00Z"
+    },
+    {
+     "flightNumber": "NE161",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T08:00:00Z",
+     "runwayTakeoffUtc": "2026-11-20T08:43:00Z"
     },
     {
      "flightNumber": "NP152",
@@ -3816,6 +3979,16 @@
      "source": "aerodatabox",
      "observedAt": "2026-11-19T01:04:56.478Z",
      "airlineName": "Nile Air"
+    },
+    {
+     "flightNumber": "NP252",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T13:10:00Z",
+     "runwayTakeoffUtc": "2026-11-20T14:13:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T16:28:00Z"
     },
     {
      "flightNumber": "RX331",
@@ -3834,6 +4007,16 @@
      "airlineName": "Air Cairo"
     },
     {
+     "flightNumber": "SM462",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T12:10:00Z",
+     "runwayTakeoffUtc": "2026-11-20T12:44:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T15:11:00Z"
+    },
+    {
      "flightNumber": "SV311",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T04:10:00Z",
@@ -3848,6 +4031,16 @@
      "source": "aerodatabox",
      "observedAt": "2026-11-19T01:04:56.478Z",
      "airlineName": "Saudi Arabian"
+    },
+    {
+     "flightNumber": "SV313",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T13:30:00Z",
+     "runwayTakeoffUtc": "2026-11-20T13:31:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T15:48:00Z"
     },
     {
      "flightNumber": "SV417",
@@ -3889,12 +4082,32 @@
      "scheduledDepartureUtc": "2026-11-20T07:35:00Z"
     },
     {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T07:35:00Z",
+     "runwayTakeoffUtc": "2026-11-20T07:58:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T10:08:00Z"
+    },
+    {
      "flightNumber": "XY271",
      "scheduledDate": "2026-11-20",
      "scheduledDepartureUtc": "2026-11-20T13:50:00Z",
      "source": "aerodatabox",
      "observedAt": "2026-11-19T01:04:56.478Z",
      "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY271",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T13:50:00Z",
+     "runwayTakeoffUtc": "2026-11-20T14:24:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T16:41:00Z"
     },
     {
      "flightNumber": "XY273",
@@ -3910,6 +4123,16 @@
      "source": "aviationstack",
      "observedAt": "2026-11-20T03:36:16.047Z",
      "scheduledDepartureUtc": "2026-11-20T06:00:00Z"
+    },
+    {
+     "flightNumber": "XY273",
+     "scheduledDate": "2026-11-20",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-20T06:00:00Z",
+     "runwayTakeoffUtc": "2026-11-20T04:44:00Z",
+     "arrived": true,
+     "landedUtc": "2026-11-20T06:59:00Z"
     },
     {
      "flightNumber": "XY275",
@@ -3941,6 +4164,14 @@
      "notOperating": true,
      "source": "aerodatabox",
      "observedAt": "2026-11-20T01:11:54.779Z"
+    },
+    {
+     "flightNumber": "F3607",
+     "scheduledDate": "2026-11-21",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-21T00:25:00Z",
+     "runwayTakeoffUtc": "2026-11-21T00:59:00Z"
     },
     {
      "flightNumber": "MS652",
@@ -4030,6 +4261,13 @@
      "airlineName": "flynas"
     },
     {
+     "flightNumber": "XY269",
+     "scheduledDate": "2026-11-21",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-21T07:35:00Z"
+    },
+    {
      "flightNumber": "XY271",
      "scheduledDate": "2026-11-21",
      "scheduledDepartureUtc": "2026-11-21T13:50:00Z",
@@ -4044,6 +4282,13 @@
      "source": "aerodatabox",
      "observedAt": "2026-11-20T01:11:54.779Z",
      "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY273",
+     "scheduledDate": "2026-11-21",
+     "source": "aviationstack",
+     "observedAt": "2026-11-21T03:19:20.961Z",
+     "scheduledDepartureUtc": "2026-11-21T06:00:00Z"
     },
     {
      "flightNumber": "XY275",
