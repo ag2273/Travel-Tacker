@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-11-28T11:49:31.636Z",
+ "generatedAt": "2026-11-28T12:56:45.523Z",
  "routes": [
   {
    "id": "CAI-RUH",
@@ -2479,7 +2479,7 @@
      "flightNumber": "MS651",
      "scheduledDate": "2026-11-27",
      "source": "aviationstack",
-     "observedAt": "2026-11-28T11:49:31.636Z",
+     "observedAt": "2026-11-28T12:56:45.523Z",
      "scheduledDepartureUtc": "2026-11-27T06:00:00Z",
      "cancelled": true
     },
@@ -2570,7 +2570,7 @@
      "flightNumber": "MS651",
      "scheduledDate": "2026-11-28",
      "source": "aviationstack",
-     "observedAt": "2026-11-28T11:49:31.636Z",
+     "observedAt": "2026-11-28T12:56:45.523Z",
      "scheduledDepartureUtc": "2026-11-28T06:10:00Z",
      "cancelled": true
     },
@@ -2859,16 +2859,16 @@
      "checkedAt": "2026-11-28T11:49:31.636Z"
     },
     "MS647": {
-     "checkedAt": "2026-11-16T22:06:46.731Z"
+     "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "MS651": {
-     "checkedAt": "2026-11-16T22:06:46.731Z"
+     "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "RX320": {
-     "checkedAt": "2026-11-16T22:06:46.731Z"
+     "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "RX332": {
-     "checkedAt": "2026-11-16T22:06:46.731Z"
+     "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "SM461": {
      "checkedAt": "2026-11-18T03:45:25.611Z"
@@ -5643,10 +5643,10 @@
      }
     },
     "E5411": {
-     "checkedAt": "2026-11-17T04:39:38.088Z"
+     "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "F3605": {
-     "checkedAt": "2026-11-17T04:39:38.088Z"
+     "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "MS648": {
      "checkedAt": "2026-11-17T04:39:38.088Z"
