@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-02T22:47:45.903Z",
+ "generatedAt": "2026-12-03T20:08:47.463Z",
  "routes": [
   {
    "id": "CAI-RUH",
@@ -4194,39 +4194,46 @@
    ],
    "fares": [
     {
-     "airline": "NP",
-     "airlineName": "Nile Air",
-     "lowestPriceSar": 802,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
-    },
-    {
-     "airline": "NE",
-     "airlineName": "Nesma Airlines",
-     "lowestPriceSar": 886,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
+     "airline": "E5",
+     "airlineName": "Air Arabia Egypt",
+     "lowestPriceSar": 910,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
     },
     {
      "airline": "XY",
      "airlineName": "Flynas",
      "lowestPriceSar": 981,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
+    },
+    {
+     "airline": "NP",
+     "airlineName": "Nile Air",
+     "lowestPriceSar": 983,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
+    },
+    {
+     "airline": "NE",
+     "airlineName": "Flyplus",
+     "lowestPriceSar": 984,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
     },
     {
      "airline": "F3",
      "airlineName": "flyadeal",
-     "lowestPriceSar": 1437,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
+     "lowestPriceSar": 1439,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
     },
     {
      "airline": "SV",
      "airlineName": "Saudia",
-     "lowestPriceSar": 2005,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
+     "lowestPriceSar": 1994,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
     }
    ],
    "flightChecks": {
@@ -8491,38 +8498,38 @@
    "fares": [
     {
      "airline": "NE",
-     "airlineName": "Nesma Airlines",
-     "lowestPriceSar": 1033,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
-    },
-    {
-     "airline": "XY",
-     "airlineName": "Flynas",
-     "lowestPriceSar": 1199,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
-    },
-    {
-     "airline": "NP",
-     "airlineName": "Nile Air",
-     "lowestPriceSar": 1545,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
-    },
-    {
-     "airline": "SV",
-     "airlineName": "Saudia",
-     "lowestPriceSar": 1730,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
+     "airlineName": "Flyplus",
+     "lowestPriceSar": 1055,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
     },
     {
      "airline": "F3",
      "airlineName": "flyadeal",
      "lowestPriceSar": 1489,
-     "travelDate": "2026-12-03",
-     "checkedAt": "2026-12-02T15:34:22.638Z"
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
+    },
+    {
+     "airline": "NP",
+     "airlineName": "Nile Air",
+     "lowestPriceSar": 1545,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
+    },
+    {
+     "airline": "XY",
+     "airlineName": "Flynas",
+     "lowestPriceSar": 1599,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
+    },
+    {
+     "airline": "SV",
+     "airlineName": "Saudia",
+     "lowestPriceSar": 1730,
+     "travelDate": "2026-12-04",
+     "checkedAt": "2026-12-03T20:08:47.463Z"
     }
    ],
    "flightChecks": {
