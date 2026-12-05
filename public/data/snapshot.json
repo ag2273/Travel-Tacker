@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-05T03:42:29.963Z",
+ "generatedAt": "2026-12-05T04:44:04.164Z",
  "routes": [
   {
    "id": "CAI-RUH",
@@ -4341,7 +4341,7 @@
      "flightNumber": "MS651",
      "scheduledDate": "2026-12-04",
      "source": "aviationstack",
-     "observedAt": "2026-12-05T03:42:29.963Z",
+     "observedAt": "2026-12-05T04:44:04.164Z",
      "scheduledDepartureUtc": "2026-12-04T05:40:00Z",
      "cancelled": true
     },
@@ -4392,7 +4392,7 @@
      "flightNumber": "RX320",
      "scheduledDate": "2026-12-04",
      "source": "aviationstack",
-     "observedAt": "2026-12-05T03:42:29.963Z",
+     "observedAt": "2026-12-05T04:44:04.164Z",
      "scheduledDepartureUtc": "2026-12-04T06:40:00Z"
     },
     {
@@ -4407,7 +4407,7 @@
      "flightNumber": "RX332",
      "scheduledDate": "2026-12-04",
      "source": "aviationstack",
-     "observedAt": "2026-12-05T03:42:29.963Z",
+     "observedAt": "2026-12-05T04:44:04.164Z",
      "scheduledDepartureUtc": "2026-12-04T16:20:00Z"
     },
     {
@@ -4637,7 +4637,7 @@
      "flightNumber": "MS651",
      "scheduledDate": "2026-12-05",
      "source": "aviationstack",
-     "observedAt": "2026-12-05T03:42:29.963Z",
+     "observedAt": "2026-12-05T04:44:04.164Z",
      "scheduledDepartureUtc": "2026-12-05T06:05:00Z",
      "cancelled": true
     },
@@ -4675,7 +4675,7 @@
      "flightNumber": "RX320",
      "scheduledDate": "2026-12-05",
      "source": "aviationstack",
-     "observedAt": "2026-12-05T03:42:29.963Z",
+     "observedAt": "2026-12-05T04:44:04.164Z",
      "scheduledDepartureUtc": "2026-12-05T06:40:00Z"
     },
     {
@@ -5042,13 +5042,13 @@
      "checkedAt": "2026-12-05T03:42:29.963Z"
     },
     "MS651": {
-     "checkedAt": "2026-11-28T12:56:45.523Z"
+     "checkedAt": "2026-12-05T04:44:04.164Z"
     },
     "RX320": {
-     "checkedAt": "2026-11-28T12:56:45.523Z"
+     "checkedAt": "2026-12-05T04:44:04.164Z"
     },
     "RX332": {
-     "checkedAt": "2026-11-28T12:56:45.523Z"
+     "checkedAt": "2026-12-05T04:44:04.164Z"
     },
     "SM461": {
      "checkedAt": "2026-11-18T03:45:25.611Z"
@@ -10077,7 +10077,7 @@
      "checkedAt": "2026-11-28T12:56:45.523Z"
     },
     "F3605": {
-     "checkedAt": "2026-11-28T12:56:45.523Z"
+     "checkedAt": "2026-12-05T04:44:04.164Z"
     },
     "MS648": {
      "checkedAt": "2026-11-29T03:07:46.642Z"
