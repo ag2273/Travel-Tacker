@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-16T00:18:42.706Z",
+ "generatedAt": "2026-12-16T08:54:48.246Z",
  "routes": [
   {
    "id": "CAI-RUH",
@@ -8785,39 +8785,46 @@
    ],
    "fares": [
     {
+     "airline": "NE",
+     "airlineName": "Flyplus",
+     "lowestPriceSar": 555,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
+    },
+    {
      "airline": "NP",
      "airlineName": "Nile Air",
-     "lowestPriceSar": 583,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 646,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "XY",
      "airlineName": "Flynas",
-     "lowestPriceSar": 591,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 650,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "F3",
      "airlineName": "flyadeal",
-     "lowestPriceSar": 620,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 670,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "RX",
      "airlineName": "Riyadh Air",
      "lowestPriceSar": 1022,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "SV",
      "airlineName": "Saudia",
-     "lowestPriceSar": 1164,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 1170,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     }
    ],
    "flightChecks": {
@@ -17729,37 +17736,44 @@
     {
      "airline": "F3",
      "airlineName": "flyadeal",
-     "lowestPriceSar": 639,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 739,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
+    },
+    {
+     "airline": "NE",
+     "airlineName": "Flyplus",
+     "lowestPriceSar": 750,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "XY",
      "airlineName": "Flynas",
-     "lowestPriceSar": 669,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
-    },
-    {
-     "airline": "RX",
-     "airlineName": "Riyadh Air",
-     "lowestPriceSar": 760,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 799,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "NP",
      "airlineName": "Nile Air",
-     "lowestPriceSar": 760,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 850,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
+    },
+    {
+     "airline": "RX",
+     "airlineName": "Riyadh Air",
+     "lowestPriceSar": 876,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     },
     {
      "airline": "SV",
      "airlineName": "Saudia",
-     "lowestPriceSar": 973,
-     "travelDate": "2026-12-16",
-     "checkedAt": "2026-12-15T14:38:21.645Z"
+     "lowestPriceSar": 1338,
+     "travelDate": "2026-12-17",
+     "checkedAt": "2026-12-16T08:54:48.246Z"
     }
    ],
    "flightChecks": {
