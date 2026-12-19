@@ -1,6 +1,6 @@
 {
  "schemaVersion": 2,
- "generatedAt": "2026-12-19T21:59:49.273Z",
+ "generatedAt": "2026-12-19T22:31:01.190Z",
  "routes": [
   {
    "id": "CAI-RUH",
@@ -42,40 +42,6 @@
     "G9410": "2026-12-15"
    },
    "observations": [
-    {
-     "flightNumber": "F3608",
-     "scheduledDate": "2026-11-09",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-09T13:05:00Z",
-     "runwayTakeoffUtc": "2026-11-09T14:08:00Z",
-     "arrived": true
-    },
-    {
-     "flightNumber": "NE164",
-     "scheduledDate": "2026-11-09",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "runwayTakeoffUtc": "2026-11-09T09:50:00Z",
-     "arrived": true
-    },
-    {
-     "flightNumber": "SV310",
-     "scheduledDate": "2026-11-09",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-09T08:35:00Z",
-     "runwayTakeoffUtc": "2026-11-09T09:03:00Z"
-    },
-    {
-     "flightNumber": "SV312",
-     "scheduledDate": "2026-11-09",
-     "source": "flightaware",
-     "observedAt": "2026-11-16T13:40:00Z",
-     "scheduledDepartureUtc": "2026-11-09T17:50:00Z",
-     "runwayTakeoffUtc": "2026-11-09T19:40:00Z",
-     "arrived": true
-    },
     {
      "flightNumber": "F3608",
      "scheduledDate": "2026-11-10",
@@ -9743,50 +9709,228 @@
      "notOperating": true,
      "source": "aerodatabox",
      "observedAt": "2026-12-18T22:41:20.825Z"
+    },
+    {
+     "flightNumber": "E5410",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "F3606",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "F3608",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T13:05:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "flyadeal"
+    },
+    {
+     "flightNumber": "F3616",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "G9410",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "J9164",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "MS647",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "MS651",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T06:10:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "EgyptAir"
+    },
+    {
+     "flightNumber": "NE162",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "NE164",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "NP251",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T09:35:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "Nile Air"
+    },
+    {
+     "flightNumber": "RX320",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T06:40:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "Riyadh Air"
+    },
+    {
+     "flightNumber": "RX332",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "SM431",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "SM461",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "SV310",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T08:35:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "Saudi Arabian"
+    },
+    {
+     "flightNumber": "SV312",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T17:55:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "Saudi Arabian"
+    },
+    {
+     "flightNumber": "SV418",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "XY264",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T09:05:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY266",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "XY268",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T13:20:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY270",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T12:10:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY272",
+     "scheduledDate": "2026-12-21",
+     "scheduledDepartureUtc": "2026-12-21T17:40:00Z",
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z",
+     "airlineName": "flynas"
+    },
+    {
+     "flightNumber": "XY274",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "flightNumber": "XY276",
+     "scheduledDate": "2026-12-21",
+     "notOperating": true,
+     "source": "aerodatabox",
+     "observedAt": "2026-12-19T22:31:01.190Z"
     }
    ],
    "fares": [
     {
      "airline": "F3",
      "airlineName": "flyadeal",
-     "lowestPriceSar": 669,
-     "travelDate": "2026-12-20",
-     "checkedAt": "2026-12-18T22:41:20.825Z"
-    },
-    {
-     "airline": "NP",
-     "airlineName": "Nile Air",
-     "lowestPriceSar": 704,
-     "travelDate": "2026-12-20",
-     "checkedAt": "2026-12-18T22:41:20.825Z"
-    },
-    {
-     "airline": "SM",
-     "airlineName": "Air Cairo",
-     "lowestPriceSar": 712,
-     "travelDate": "2026-12-20",
-     "checkedAt": "2026-12-18T22:41:20.825Z"
+     "lowestPriceSar": 569,
+     "travelDate": "2026-12-21",
+     "checkedAt": "2026-12-19T22:31:01.190Z"
     },
     {
      "airline": "XY",
      "airlineName": "Flynas",
-     "lowestPriceSar": 730,
-     "travelDate": "2026-12-20",
-     "checkedAt": "2026-12-18T22:41:20.825Z"
+     "lowestPriceSar": 590,
+     "travelDate": "2026-12-21",
+     "checkedAt": "2026-12-19T22:31:01.190Z"
+    },
+    {
+     "airline": "NP",
+     "airlineName": "Nile Air",
+     "lowestPriceSar": 642,
+     "travelDate": "2026-12-21",
+     "checkedAt": "2026-12-19T22:31:01.190Z"
     },
     {
      "airline": "SV",
      "airlineName": "Saudia",
-     "lowestPriceSar": 1162,
-     "travelDate": "2026-12-20",
-     "checkedAt": "2026-12-18T22:41:20.825Z"
+     "lowestPriceSar": 862,
+     "travelDate": "2026-12-21",
+     "checkedAt": "2026-12-19T22:31:01.190Z"
     },
     {
      "airline": "RX",
      "airlineName": "Riyadh Air",
-     "lowestPriceSar": 1640,
-     "travelDate": "2026-12-20",
-     "checkedAt": "2026-12-18T22:41:20.825Z"
+     "lowestPriceSar": 1254,
+     "travelDate": "2026-12-21",
+     "checkedAt": "2026-12-19T22:31:01.190Z"
     }
    ],
    "flightChecks": {
