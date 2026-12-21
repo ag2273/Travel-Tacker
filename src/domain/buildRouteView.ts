@@ -64,27 +64,31 @@ function statusOf(o: Observation | undefined, scheduled: boolean): OperationStat
 }
 
 /**
- * Folds every observation of one operation day into one: fields are taken from
- * the latest `observedAt` that states them, so a source that says nothing about
- * a field (e.g. a later schedule-only fetch) never erases a known takeoff, and
- * a confirmed landing is never withdrawn.
+ * Folds a newer observation of the same operation day into an older one:
+ * fields are taken from the newer one where it states them, so a source that
+ * says nothing about a field (e.g. a later schedule-only fetch) never erases a
+ * known takeoff, and a confirmed landing is never withdrawn.
  */
+export function foldObservation(prev: Observation | undefined, o: Observation): Observation {
+  const next: Observation = { ...prev, ...o };
+  for (const k of Object.keys(o) as (keyof Observation)[]) if (o[k] === undefined && prev) Object.assign(next, { [k]: prev[k] });
+  // A later schedule that lists the flight withdraws an earlier "not operating".
+  if (o.scheduledDepartureUtc && o.notOperating === undefined) delete next.notOperating;
+  // A confirmed landing is final: it cannot be withdrawn, and the flight was not cancelled.
+  if (prev?.arrived) {
+    next.arrived = true;
+    next.cancelled = false;
+  }
+  return next;
+}
+
+/** Folds every observation of one operation day into one, oldest `observedAt` first ({@link foldObservation}). */
 function mergeObservations(observations: Observation[]): Map<string, Observation> {
   const sorted = [...observations].sort((a, b) => Date.parse(a.observedAt) - Date.parse(b.observedAt));
   const merged = new Map<string, Observation>();
   for (const o of sorted) {
     const key = `${o.flightNumber}|${o.scheduledDate}`;
-    const prev = merged.get(key);
-    const next: Observation = { ...prev, ...o };
-    for (const k of Object.keys(o) as (keyof Observation)[]) if (o[k] === undefined && prev) Object.assign(next, { [k]: prev[k] });
-    // A later schedule that lists the flight withdraws an earlier "not operating".
-    if (o.scheduledDepartureUtc && o.notOperating === undefined) delete next.notOperating;
-    // A confirmed landing is final: it cannot be withdrawn, and the flight was not cancelled.
-    if (prev?.arrived) {
-      next.arrived = true;
-      next.cancelled = false;
-    }
-    merged.set(key, next);
+    merged.set(key, foldObservation(merged.get(key), o));
   }
   return merged;
 }

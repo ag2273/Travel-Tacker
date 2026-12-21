@@ -72,6 +72,12 @@ export interface FlightCheck {
   checkedAt: UtcInstant;
   /** Present once a check found the flight flying elsewhere; kept when a later check finds no rows. */
   elsewhere?: ElsewhereFact;
+  /**
+   * Consecutive checks, up to the last, that found no takeoff or landing on the route
+   * (nothing, or only flights elsewhere); 0 when the last one found one. Sets the wait
+   * before the next check. Absent in checks made before it existed: counted as 1.
+   */
+  quietChecks?: number;
 }
 
 /** Everything persisted for one route: the input of `buildRouteView`. */

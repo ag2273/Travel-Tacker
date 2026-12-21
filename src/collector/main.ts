@@ -3,8 +3,10 @@
  *
  * Each run fetches, for both routes, the origin airport's departures board for
  * tomorrow (origin local), folds the route flights into `public/data/snapshot.json`
- * and counts the API units in `data/usage.json`. On any error nothing is written
- * and the process exits non-zero.
+ * and counts the API units in `data/usage.json`. A failed schedule fetch for one
+ * route does not stop the other route: whatever the run collected is still
+ * written (snapshot, usage and run log), and the process then exits non-zero
+ * so the failure is noticed. The workflow commits the files after a failure too.
  *
  * With `--with-fares` (the 19:00Z run) it also runs one SerpApi search per route for
  * the lowest nonstop fares; a failed search warns and keeps the previous fares.
@@ -17,7 +19,7 @@
  * fails the schedule.
  *
  * The same run then checks, by flight number, up to 6 route flights never
- * observed taking off (each at most once a week), to learn whether they really
+ * observed taking off (each every 7 to 30 days), to learn whether they really
  * fly to or from another airport (`flightChecks.ts`). Each check is one more
  * AviationStack request, skipped once the month's count would pass 95; about 16
  * more requests a month with today's never-observed flights.
@@ -243,6 +245,8 @@ async function main(): Promise<void> {
   let fetched = 0;
   let faresSearched = 0;
   let actualsFetched = 0;
+  /** Schedule fetches that failed: reported, and the run exits non-zero, once everything collected is written. */
+  const failures: string[] = [];
   const routes: RouteData[] = [];
   for (const c of ROUTES) {
     let route = snapshot.routes.find((r) => r.id === c.id) ?? emptyRoute(c);
@@ -253,14 +257,22 @@ async function main(): Promise<void> {
     } else if (!mayCall(usage, FIDS_COST, now, apiUnitsRemaining)) {
       console.warn(`${c.id}: skipped, AeroDataBox budget reached (${usage.aerodatabox.units} units this month, API remaining ${apiUnitsRemaining ?? '?'})`);
     } else {
-      const res = await fids(c.originIcao, `${date}T${c.window.from}`, `${date}T${c.window.to}`);
-      usage = spend(usage, FIDS_COST, now);
-      apiUnitsRemaining = res.unitsRemaining;
-      const observations = parseFidsDepartures(res.json, { originIcao: c.originIcao, destIcao: c.destIcao, observedAt: now.toISOString() });
-      route = updateRouteData(route, { observations, coverage: { date, ...c.window, source: SOURCE } }, now);
-      fetched++;
-      runs = markDone(runs, 'schedule', c.id, date);
-      console.log(`${c.id} ${date}: ${observations.length} scheduled flights`);
+      // A failure here fails the run, but only after the other route and the files are done:
+      // what was already collected (and the quota it spent) must not be lost.
+      try {
+        const res = await fids(c.originIcao, `${date}T${c.window.from}`, `${date}T${c.window.to}`);
+        usage = spend(usage, FIDS_COST, now);
+        apiUnitsRemaining = res.unitsRemaining;
+        const observations = parseFidsDepartures(res.json, { originIcao: c.originIcao, destIcao: c.destIcao, observedAt: now.toISOString() });
+        route = updateRouteData(route, { observations, coverage: { date, ...c.window, source: SOURCE } }, now);
+        fetched++;
+        runs = markDone(runs, 'schedule', c.id, date);
+        console.log(`${c.id} ${date}: ${observations.length} scheduled flights`);
+      } catch (e) {
+        const message = `${c.id} ${date}: schedule failed, ${e instanceof Error ? e.message : String(e)}`;
+        console.error(message);
+        failures.push(message);
+      }
     }
     if (search && !alreadyDone('fares', c.id, date)) {
       // Fares are best effort: any failure keeps the previous fares and never fails the schedule.
@@ -327,17 +339,18 @@ async function main(): Promise<void> {
   }
   if (fetched === 0 && faresSearched === 0 && actualsFetched === 0) {
     console.warn('nothing fetched; snapshot unchanged');
-    return;
+  } else {
+    const next: Snapshot = { schemaVersion: 2, generatedAt: now.toISOString(), routes };
+    // Minified: the snapshot is deployed and downloaded by every visitor.
+    await writeAtomic(SNAPSHOT_PATH, next, 0);
+    await writeAtomic(USAGE_PATH, usage, 2);
+    await writeAtomic(RUNS_PATH, runs, 2);
+    console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${usage.serpapi ? `, SerpApi ${usage.serpapi.searches} searches` : ''}${usage.aviationstack ? `, AviationStack ${usage.aviationstack.requests} requests` : ''}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
   }
-
-  const next: Snapshot = { schemaVersion: 2, generatedAt: now.toISOString(), routes };
-  await writeAtomic(SNAPSHOT_PATH, next, 1);
-  await writeAtomic(USAGE_PATH, usage, 2);
-  await writeAtomic(RUNS_PATH, runs, 2);
-  console.log(`wrote ${SNAPSHOT_PATH}; AeroDataBox ${usage.aerodatabox.units} units in ${usage.month}${usage.serpapi ? `, SerpApi ${usage.serpapi.searches} searches` : ''}${usage.aviationstack ? `, AviationStack ${usage.aviationstack.requests} requests` : ''}${apiUnitsRemaining === undefined ? '' : `, ${apiUnitsRemaining} remaining`}`);
+  if (failures.length) throw new Error(`${failures.length} of ${ROUTES.length} schedules failed; everything else collected was written. ${failures.join('; ')}`);
 }
 
 main().catch((e: unknown) => {
-  console.error(`collect failed, nothing written: ${e instanceof Error ? e.message : String(e)}`);
+  console.error(`collect failed: ${e instanceof Error ? e.message : String(e)}`);
   process.exitCode = 1;
 });

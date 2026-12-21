@@ -62,7 +62,7 @@ def main(path: str) -> None:
                 },
             }
     with open(SNAPSHOT, "w") as f:
-        json.dump(snapshot, f, ensure_ascii=False, indent=1)
+        json.dump(snapshot, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     print(f"replaced or added {changed} observations")
 

@@ -53,7 +53,11 @@ jobs:
           RAPIDAPI_API_KEY: ${{ secrets.RAPIDAPI_API_KEY }}
           SERP_API_KEY: ${{ secrets.SERP_API_KEY }}
           AVIATIONSTACK_API_KEY: ${{ secrets.AVIATIONSTACK_API_KEY }}
+      # Also after a failed Collect: when one route's schedule fails, the collector still writes
+      # what the run did collect and the quota it spent, then exits non-zero. Committing it keeps
+      # that data and stops a spare run from spending quota on it again; the run still shows failed.
       - name: Commit snapshot
+        if: ${{ !cancelled() }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
