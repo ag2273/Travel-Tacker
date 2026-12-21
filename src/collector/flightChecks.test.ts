@@ -60,6 +60,24 @@ describe('planFlightChecks', () => {
     expect(planFlightChecks([cairo(['XY268', 'XY264'], checks)], NOW)).toEqual([{ route: 'CAI-RUH', flightNumber: 'XY264' }]);
   });
 
+  it('waits longer after each quiet check: 7 days after one, 14 after two, 30 after three or more', () => {
+    // NOW is 16 Nov in Cairo. Each flight was last checked N days before.
+    const at = (daysBefore: number, quietChecks?: number) => ({
+      checkedAt: new Date(Date.parse('2026-11-15T22:30:00Z') - daysBefore * 86400e3).toISOString(),
+      ...(quietChecks !== undefined && { quietChecks }),
+    });
+    const checks = {
+      XY201: at(7, 1), // due
+      XY202: at(13, 2), // not yet
+      XY203: at(14, 2), // due
+      XY204: at(29, 3), // not yet
+      XY205: at(30, 5), // due
+      XY206: at(7), // a check from before quiet counts: 7 days, due
+      XY207: at(7, 0), // the last check found it on the route: 7 days, due
+    };
+    expect(planFlightChecks([cairo(Object.keys(checks), checks)], NOW).map((c) => c.flightNumber).sort()).toEqual(['XY201', 'XY203', 'XY205', 'XY206', 'XY207']);
+  });
+
   it('keeps re-checking a flight known to fly elsewhere while it is never seen on the route', () => {
     const elsewhere = { checkedAt: '2026-11-01T22:30:00Z', elsewhere: { depIata: 'CAI', arrIata: 'ELQ', observedDate: '2026-11-02' } };
     const route = cairo(['XY268'], { XY268: elsewhere });
@@ -99,6 +117,7 @@ describe('applyFlightCheck', () => {
       XY268: {
         checkedAt: AT,
         elsewhere: { depIata: 'CAI', arrIata: 'ELQ', observedDate: '2026-11-16', lastTakeoff: { date: '2026-11-15', scheduled: '15:10', runway: '15:16' } },
+        quietChecks: 1,
       },
     });
     expect(next.observations).toEqual(cairo(['XY268']).observations);
@@ -107,10 +126,11 @@ describe('applyFlightCheck', () => {
 
   it('records only the check time when no rows were found, keeping an earlier fact', () => {
     const nothing = parseFlightCheck(asXy264, { ...query, flightNumber: 'XY264' });
-    expect(applyFlightCheck(cairo(['XY264']), 'XY264', nothing, NOW).flightChecks).toEqual({ XY264: { checkedAt: AT } });
+    expect(applyFlightCheck(cairo(['XY264']), 'XY264', nothing, NOW).flightChecks).toEqual({ XY264: { checkedAt: AT, quietChecks: 1 } });
     const earlier = { checkedAt: '2026-11-01T22:30:00Z', elsewhere: { depIata: 'CAI', arrIata: 'ELQ', observedDate: '2026-11-01' } };
     expect(applyFlightCheck(cairo(['XY268'], { XY268: earlier }), 'XY268', { onRoute: [] }, NOW).flightChecks).toEqual({
-      XY268: { checkedAt: AT, elsewhere: earlier.elsewhere },
+      // The earlier check predates quiet counts: it counts as one.
+      XY268: { checkedAt: AT, elsewhere: earlier.elsewhere, quietChecks: 2 },
     });
   });
 
@@ -123,6 +143,7 @@ describe('applyFlightCheck', () => {
     expect(applyFlightCheck(cairo(['XY268'], { XY268: earlier }), 'XY268', result, NOW).flightChecks?.XY268).toEqual({
       checkedAt: AT,
       elsewhere: { ...result.elsewhere, lastTakeoff: earlier.elsewhere.lastTakeoff },
+      quietChecks: 2,
     });
   });
 
@@ -130,7 +151,7 @@ describe('applyFlightCheck', () => {
     const takeoff: Observation = { ...flown('XY268', '2026-11-15'), observedAt: AT };
     const next = applyFlightCheck(cairo(['XY268']), 'XY268', { onRoute: [takeoff] }, NOW);
     expect(next.observations).toContainEqual(takeoff);
-    expect(next.flightChecks).toEqual({ XY268: { checkedAt: AT } });
+    expect(next.flightChecks).toEqual({ XY268: { checkedAt: AT, quietChecks: 0 } });
     expect(planFlightChecks([next], new Date('2026-11-30T22:30:00Z'))).toEqual([]);
   });
 });

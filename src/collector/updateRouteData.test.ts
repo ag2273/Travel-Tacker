@@ -30,14 +30,40 @@ describe('updateRouteData', () => {
     expect(next.observations).toEqual([old, sched('F3610', '2026-11-16', '14:20'), sched('SV310', '2026-11-16', '08:35')]);
   });
 
-  it('replaces an observation of the same flight, day and source made earlier on the same UTC day (a rerun)', () => {
+  it('keeps one observation per flight, day and source: a newer report of the same source replaces older ones, other sources stay', () => {
     const morning = sched('SV310', '2026-11-16', '08:35', '2026-11-15T03:00:00Z');
     const yesterday = sched('SV310', '2026-11-16', '08:35', '2026-11-14T22:30:00Z');
     const otherSource = { ...morning, source: 'airlabs' };
     const rerun = sched('SV310', '2026-11-16', '08:50');
     const next = updateRouteData(route([yesterday, morning, otherSource], { SV310: '2026-09-01' }), { observations: [rerun] }, NOW);
 
-    expect(next.observations).toEqual([yesterday, otherSource, rerun]);
+    expect(next.observations).toEqual([otherSource, rerun]);
+  });
+
+  it('merges repeated reports field by field: a newer report never erases a fact an older one stated', () => {
+    const base = { flightNumber: 'SV310', scheduledDate: '2026-11-14', source: 'aviationstack' };
+    // The first AviationStack request sees the takeoff; the next day's request (its window covers two days) lacks it.
+    const first: Observation = { ...base, scheduledDepartureUtc: '2026-11-14T05:35:00Z', runwayTakeoffUtc: '2026-11-14T05:50:00Z', observedAt: '2026-11-14T22:30:00Z' };
+    const second: Observation = { ...base, scheduledDepartureUtc: '2026-11-14T05:35:00Z', arrived: true, landedUtc: '2026-11-14T08:05:00Z', observedAt: AT };
+    const next = updateRouteData(route([first], { SV310: '2026-09-01' }), { observations: [second] }, NOW);
+
+    expect(next.observations).toEqual([{ ...first, ...second, runwayTakeoffUtc: '2026-11-14T05:50:00Z' }]);
+  });
+
+  it('keeps a later "not operating" over an earlier schedule of the same day, and a later schedule withdraws it', () => {
+    const listed = sched('F3608', '2026-11-16', '13:05', '2026-11-14T22:30:00Z');
+    const dropped: Observation = { flightNumber: 'F3608', scheduledDate: '2026-11-16', notOperating: true, source: 'aerodatabox', observedAt: '2026-11-15T03:00:00Z' };
+    const once = updateRouteData(route([listed], { F3608: '2026-09-01' }), { observations: [dropped] }, NOW);
+    expect(once.observations).toEqual([{ ...listed, notOperating: true, observedAt: '2026-11-15T03:00:00Z' }]);
+
+    const relisted = sched('F3608', '2026-11-16', '13:05');
+    expect(updateRouteData(once, { observations: [relisted] }, NOW).observations).toEqual([relisted]);
+  });
+
+  it('collapses duplicates already stored by earlier versions on the next update', () => {
+    const a = sched('SV310', '2026-11-16', '08:35', '2026-11-14T22:30:00Z');
+    const b = sched('SV310', '2026-11-16', '08:35', '2026-11-15T03:00:00Z');
+    expect(updateRouteData(route([a, b], { SV310: '2026-09-01' }), { observations: [] }, NOW).observations).toEqual([b]);
   });
 
   it('drops observations of operation days more than 40 days before today, keeping first seen', () => {

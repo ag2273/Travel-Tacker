@@ -68,7 +68,7 @@ def main(path: str) -> None:
         checks[flight] = {"checkedAt": OBSERVED_AT, "elsewhere": fact}
 
     with open(SNAPSHOT, "w") as f:
-        json.dump(snapshot, f, ensure_ascii=False, indent=1)
+        json.dump(snapshot, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     print(f"added {added} observations; elsewhere facts: {', '.join(backfill['elsewhere'])}")
 

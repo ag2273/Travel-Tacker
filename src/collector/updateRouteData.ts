@@ -1,4 +1,4 @@
-import { localDateIn } from '../domain';
+import { foldObservation, localDateIn } from '../domain';
 import { addDays, toLocal } from '../domain/time';
 import type { LocalDate, LocalTime, Observation, RouteData } from '../domain';
 
@@ -23,9 +23,29 @@ export interface Fetched {
   coverage?: Coverage;
 }
 
-/** Two observations with the same key are one fetch repeated: the newer replaces the older. */
+/**
+ * Observations with the same key are one source reporting the same operation day
+ * again (AviationStack returns about two days, so each day is fetched twice;
+ * each schedule date is fetched by two runs): they are kept as one.
+ */
 function dedupeKey(o: Observation): string {
-  return `${o.flightNumber}|${o.scheduledDate}|${o.source}|${o.observedAt.slice(0, 10)}`;
+  return `${o.flightNumber}|${o.scheduledDate}|${o.source}`;
+}
+
+/**
+ * Keeps one observation per {@link dedupeKey}: the reports folded oldest first,
+ * so the newer report's facts win but a fact it leaves out is kept
+ * (`foldObservation`), with the newest `observedAt`.
+ */
+function dedupe(observations: Observation[]): Observation[] {
+  const sorted = observations.map((o, i) => ({ o, i })).sort((a, b) => a.o.observedAt.localeCompare(b.o.observedAt) || a.i - b.i);
+  const byKey = new Map<string, Observation>();
+  for (const { o } of sorted) {
+    const key = dedupeKey(o);
+    const prev = byKey.get(key);
+    byKey.set(key, prev ? { ...foldObservation(prev, o), observedAt: o.observedAt } : o);
+  }
+  return [...byKey.values()];
 }
 
 function byDateThenFlight(a: Observation, b: Observation): number {
@@ -61,9 +81,9 @@ function notOperating(prev: RouteData, fetched: Fetched, coverage: Coverage, now
 /**
  * Folds one run's observations into a route's persisted data: records flights
  * seen for the first time (first seen = today, origin local), adds "not
- * operating" for known flights a complete window left out, replaces an
- * observation repeated on the same UTC day, and drops operation days older than
- * {@link KEEP_DAYS}.
+ * operating" for known flights a complete window left out, merges repeated
+ * reports of the same flight, day and source into one, and drops operation days
+ * older than {@link KEEP_DAYS}.
  */
 export function updateRouteData(prev: RouteData, fetched: Fetched, now: Date): RouteData {
   const today = localDateIn(prev.originTimeZone, now);
@@ -71,9 +91,8 @@ export function updateRouteData(prev: RouteData, fetched: Fetched, now: Date): R
   const firstSeen = { ...prev.firstSeen };
   for (const o of fetched.observations) if (!o.notOperating && !(o.flightNumber in firstSeen)) firstSeen[o.flightNumber] = today;
 
-  const replaced = new Set(fetched.observations.map(dedupeKey));
   const oldest = addDays(today, -KEEP_DAYS);
-  const observations = [...prev.observations.filter((o) => !replaced.has(dedupeKey(o))), ...fetched.observations]
+  const observations = dedupe([...prev.observations, ...fetched.observations])
     .filter((o) => o.scheduledDate >= oldest)
     .sort(byDateThenFlight);
   return { ...prev, firstSeen, observations };
